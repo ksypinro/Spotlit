@@ -1,0 +1,393 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		3A00000000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A00000000000000000001 /* AppDelegate.swift */; };
+		3A00000000000000000002 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A00000000000000000002 /* SceneDelegate.swift */; };
+		3A00000000000000000003 /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A00000000000000000004 /* Device.swift */; };
+		3A00000000000000000004 /* DatabaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A00000000000000000005 /* DatabaseManager.swift */; };
+		3A00000000000000000005 /* SeedData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A00000000000000000006 /* SeedData.swift */; };
+		3A00000000000000000006 /* DeviceCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A00000000000000000007 /* DeviceCell.swift */; };
+		3A00000000000000000007 /* DeviceListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A00000000000000000008 /* DeviceListViewController.swift */; };
+		3A00000000000000000009 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000015 /* libsqlite3.tbd */; };
+		3B00000000000000000001 = {isa = PBXBuildFile; fileRef = 2B00000000000000000001; };
+		3B00000000000000000002 = {isa = PBXBuildFile; fileRef = 2B00000000000000000002; };
+		3B00000000000000000003 = {isa = PBXBuildFile; fileRef = 2B00000000000000000003; };
+		3B00000000000000000004 = {isa = PBXBuildFile; fileRef = 2B00000000000000000004; };
+		3B00000000000000000005 = {isa = PBXBuildFile; fileRef = 2B00000000000000000005; };
+		3B00000000000000000006 = {isa = PBXBuildFile; fileRef = 2B00000000000000000006; };
+		3B00000000000000000007 = {isa = PBXBuildFile; fileRef = 2B00000000000000000007; };
+		3B00000000000000000008 = {isa = PBXBuildFile; fileRef = 2B00000000000000000008; };
+		3B00000000000000000009 = {isa = PBXBuildFile; fileRef = 2B00000000000000000009; };
+		3B00000000000000000010 = {isa = PBXBuildFile; fileRef = 2B00000000000000000010; };
+		3B00000000000000000011 = {isa = PBXBuildFile; fileRef = 2B00000000000000000011; };
+		3C00000000000000000001 = {isa = PBXBuildFile; fileRef = 2C00000000000000000001; };
+		3C00000000000000000002 = {isa = PBXBuildFile; fileRef = 2C00000000000000000002; };
+		3C00000000000000000004 = {isa = PBXBuildFile; fileRef = 2C00000000000000000004; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1A000000000000000000000B /* DeviceSearch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DeviceSearch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1A0000000000000000000015 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+		2A00000000000000000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		2A00000000000000000002 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		2A00000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		2A00000000000000000004 /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Device.swift; sourceTree = "<group>"; };
+		2A00000000000000000005 /* DatabaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DatabaseManager.swift; sourceTree = "<group>"; };
+		2A00000000000000000006 /* SeedData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedData.swift; sourceTree = "<group>"; };
+		2A00000000000000000007 /* DeviceCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceCell.swift; sourceTree = "<group>"; };
+		2A00000000000000000008 /* DeviceListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceListViewController.swift; sourceTree = "<group>"; };
+		2B00000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceSearching.swift; sourceTree = "<group>"; };
+		2B00000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchText.swift; sourceTree = "<group>"; };
+		2B00000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultBuilder.swift; sourceTree = "<group>"; };
+		2B00000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceIndex.swift; sourceTree = "<group>"; };
+		2B00000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuffixArray.swift; sourceTree = "<group>"; };
+		2B00000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchAlgorithm.swift; sourceTree = "<group>"; };
+		2B00000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BruteForceSearch.swift; sourceTree = "<group>"; };
+		2B00000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrecomputedSearch.swift; sourceTree = "<group>"; };
+		2B00000000000000000009 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncrementalSearch.swift; sourceTree = "<group>"; };
+		2B00000000000000000010 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuffixArraySearch.swift; sourceTree = "<group>"; };
+		2B00000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorSearch.swift; sourceTree = "<group>"; };
+		2C00000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotlightIndexer.swift; sourceTree = "<group>"; };
+		2C00000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpotlightRoute.swift; sourceTree = "<group>"; };
+		2C00000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceRouter.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1A000000000000000000000D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3A00000000000000000009 /* libsqlite3.tbd in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1A0000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				1A0000000000000000000004 /* DeviceSearch */,
+				1A0000000000000000000005 /* Frameworks */,
+				1A0000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1A000000000000000000000B /* DeviceSearch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000004 /* DeviceSearch */ = {
+			isa = PBXGroup;
+			children = (
+				1A0000000000000000000019,
+				2A00000000000000000001 /* AppDelegate.swift */,
+				2A00000000000000000002 /* SceneDelegate.swift */,
+				2A00000000000000000003 /* Info.plist */,
+				1A0000000000000000000006 /* Model */,
+				1A0000000000000000000007 /* Database */,
+				1A0000000000000000000008 /* Views */,
+				1A0000000000000000000009 /* Controllers */,
+				1A0000000000000000000017 /* Search */,
+			);
+			path = DeviceSearch;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000005 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				1A0000000000000000000015 /* libsqlite3.tbd */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000006 /* Model */ = {
+			isa = PBXGroup;
+			children = (
+				2A00000000000000000004 /* Device.swift */,
+			);
+			path = Model;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000007 /* Database */ = {
+			isa = PBXGroup;
+			children = (
+				2A00000000000000000005 /* DatabaseManager.swift */,
+				2A00000000000000000006 /* SeedData.swift */,
+			);
+			path = Database;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000008 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				2A00000000000000000007 /* DeviceCell.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000017 /* Search */ = {
+			isa = PBXGroup;
+			children = (
+				2B00000000000000000001,
+				2B00000000000000000002,
+				2B00000000000000000003,
+				2B00000000000000000004,
+				2B00000000000000000005,
+				2B00000000000000000006,
+				1A0000000000000000000018,
+			);
+			path = Search;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000009 /* Controllers */ = {
+			isa = PBXGroup;
+			children = (
+				2A00000000000000000008 /* DeviceListViewController.swift */,
+			);
+			path = Controllers;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000018 = {
+			isa = PBXGroup;
+			children = (
+				2B00000000000000000007,
+				2B00000000000000000008,
+				2B00000000000000000009,
+				2B00000000000000000010,
+				2B00000000000000000011,
+			);
+			path = Algorithms;
+			sourceTree = "<group>";
+		};
+		1A0000000000000000000019 = {
+			isa = PBXGroup;
+			children = (
+				2C00000000000000000001,
+				2C00000000000000000002,
+				2C00000000000000000004,
+			);
+			path = Spotlight;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1A000000000000000000000A /* DeviceSearch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1A0000000000000000000010 /* Build configuration list for PBXNativeTarget "DeviceSearch" */;
+			buildPhases = (
+				1A000000000000000000000C /* Sources */,
+				1A000000000000000000000D /* Frameworks */,
+				1A000000000000000000000E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DeviceSearch;
+			productName = DeviceSearch;
+			productReference = 1A000000000000000000000B /* DeviceSearch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1A0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					1A000000000000000000000A = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = 1A000000000000000000000F /* Build configuration list for PBXProject "DeviceSearch" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 1A0000000000000000000002;
+			productRefGroup = 1A0000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				1A000000000000000000000A /* DeviceSearch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		1A000000000000000000000E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1A000000000000000000000C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3C00000000000000000001,
+				3C00000000000000000002,
+				3C00000000000000000004,
+				3B00000000000000000001,
+				3B00000000000000000002,
+				3B00000000000000000003,
+				3B00000000000000000004,
+				3B00000000000000000005,
+				3B00000000000000000006,
+				3B00000000000000000007,
+				3B00000000000000000008,
+				3B00000000000000000009,
+				3B00000000000000000010,
+				3B00000000000000000011,
+				3A00000000000000000001 /* AppDelegate.swift in Sources */,
+				3A00000000000000000002 /* SceneDelegate.swift in Sources */,
+				3A00000000000000000003 /* Device.swift in Sources */,
+				3A00000000000000000004 /* DatabaseManager.swift in Sources */,
+				3A00000000000000000005 /* SeedData.swift in Sources */,
+				3A00000000000000000006 /* DeviceCell.swift in Sources */,
+				3A00000000000000000007 /* DeviceListViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		1A0000000000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		1A0000000000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		1A0000000000000000000013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = J8UL7XJ533;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DeviceSearch/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.DeviceSearch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1A0000000000000000000014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = J8UL7XJ533;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = DeviceSearch/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.6;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.DeviceSearch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1A000000000000000000000F /* Build configuration list for PBXProject "DeviceSearch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1A0000000000000000000011 /* Debug */,
+				1A0000000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1A0000000000000000000010 /* Build configuration list for PBXNativeTarget "DeviceSearch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1A0000000000000000000013 /* Debug */,
+				1A0000000000000000000014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 1A0000000000000000000001 /* Project object */;
+}

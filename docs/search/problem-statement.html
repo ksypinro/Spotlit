@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta name="viewport" content="width=device-width">
+<title>Device search: problem statement</title>
+<style>
+body{max-width:46rem;margin:2rem auto;padding:0 1rem;font:16px/1.6 system-ui,sans-serif;color:#1f1e1d;background:#fff;overflow-wrap:break-word}
+p,h1,h2,h3,h4,h5,h6,li,td,th,figcaption{unicode-bidi:plaintext}
+h1,h2,h3,h4,h5,h6{line-height:1.3}
+img{max-width:100%;height:auto}
+.crop{display:inline-block;position:relative;overflow:hidden;max-width:100%}
+.crop img{position:absolute;max-width:none}
+figure{margin:1.5rem 0}
+figcaption{color:#5e5d59;font-size:.875rem}
+[data-align=center]{display:block;margin-inline:auto;text-align:center}
+[data-align=right]{display:block;margin-left:auto;text-align:right}
+table{border-collapse:collapse;margin:1rem 0}
+th,td{border:1px solid #d1cfc5;padding:.4rem .6rem;vertical-align:top}
+th{background:#f5f4ed;text-align:start}
+table[data-door-borders] :is(th,td){border-width:0}
+table[data-door-borders=horizontal] :is(th,td){border-block-width:1px}
+pre,code{font-family:ui-monospace,monospace;font-size:.875em;background:#f5f4ed}
+pre{padding:1rem;white-space:pre-wrap}
+pre code{font-size:inherit}
+blockquote{margin-inline:0;padding-inline-start:1rem;border-inline-start:3px solid #d1cfc5}
+li>p{margin:.25rem 0}
+li[data-checked]{list-style:none}
+li[data-checked]>:is(p,h1,h2,h3,h4,h5,h6):first-child{display:inline}
+mark{background:#fde5b4}
+mark[data-color=green]{background:#c7eac5}
+mark[data-color=blue]{background:#cfe2f9}
+mark[data-color=pink]{background:#f7d3e0}
+mark[data-color=purple]{background:#e0dcf8}
+mark[data-color=grey]{background:#e1e1de}
+mark[data-color=red]{background:#f9bebe}
+mark[data-color=orange]{background:#f7d9ca}
+mark[data-color=teal]{background:#bfeee5}
+[data-bg-deep]{color-scheme:dark;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+[data-bg-deep] a[href]{color:light-dark(#00e,#9dc8f7)}
+[data-bg-deep] code{background:#fff3;background:light-dark(#f5f4ed,#fff3)}
+a mark[data-bg-deep]{text-decoration:underline}
+[data-bg-deep] figcaption{color:inherit}
+[data-bg-deep] :is(pre,:is(mark,th,[data-bg]):not([data-bg-deep])){color-scheme:light;color:#1f1e1d}
+[data-text-color=red]{color:#a42528;color:light-dark(#a42528,#f17778)}
+[data-text-color=yellow]{color:#895902;color:light-dark(#895902,#e49c06)}
+[data-text-color=green]{color:#006c10;color:light-dark(#006c10,#53c556)}
+[data-text-color=teal]{color:#006674;color:light-dark(#006674,#00c2c9)}
+[data-text-color=purple]{color:#5437b8;color:light-dark(#5437b8,#a89af0)}
+[data-text-color=grey]{color:#5e5e5e;color:light-dark(#5e5e5e,#a4a4a4)}
+[data-text-color=orange]{color:#90370f;color:light-dark(#90370f,#f18a59)}
+[data-text-color=pink]{color:#902552;color:light-dark(#902552,#ee7fac)}
+@supports not (color:light-dark(#000,#fff)){[data-bg-deep] [data-text-color]{color:inherit}}
+[data-door-font=sans]{font-family:system-ui}
+[data-door-font=serif]{font-family:Georgia}
+[data-door-font=mono]{font-family:ui-monospace}
+[data-door-font=arial]{font-family:Arial}
+[data-door-font=courier]{font-family:Courier New}
+[data-door-font=georgia]{font-family:Georgia}
+[data-door-font=helvetica]{font-family:Helvetica}
+[data-door-font=times]{font-family:Times New Roman}
+[data-door-font=verdana]{font-family:Verdana}
+</style>
+</head>
+<body>
+<h1 id="device-search-problem-statement">Device search: problem statement</h1>
+<p>Dec 14, 2026 · @Ksypinro</p>
+<h2 id="problem">Problem</h2>
+<p>Given up to 500 smart-home devices, each with a name, a room name and a type, return every device that matches the search text, and recompute the result on every keystroke. The query is split into words. Each word may match any of the three fields, and every word must match somewhere for the device to appear.</p>
+<p>This is a design-style problem in the family of LeetCode 642 (Design Search Autocomplete System) and 1268 (Search Suggestions System), extended to several query words matched across three fields.</p>
+<h2 id="input">Input</h2>
+<p>Each device has four fields.</p>
+<table><thead><tr><th>Field</th><th>Type</th><th>Rules</th></tr></thead><tbody><tr><td>id</td><td>Int</td><td>Unique</td></tr><tr><td>name</td><td>String</td><td>Set by the user, 1–200 characters, any Unicode. Names may repeat</td></tr><tr><td>room</td><td>String?</td><td>Set by the user, 1–100 characters, or nil when the device has no room</td></tr><tr><td>type</td><td>DeviceType</td><td>One of 10 fixed types</td></tr></tbody></table>
+<p>Each type has a fixed list of aliases. The table below is an example: replace it with the real 10 types.</p>
+<table><thead><tr><th>Type</th><th>Aliases</th></tr></thead><tbody><tr><td>light</td><td>light, bulb</td></tr><tr><td>television</td><td>television, tv</td></tr><tr><td>airConditioner</td><td>ac, air conditioner, aircon</td></tr><tr><td>fan</td><td>fan</td></tr><tr><td>plug</td><td>plug, outlet, socket</td></tr><tr><td>lock</td><td>lock, door lock</td></tr><tr><td>camera</td><td>camera, cam</td></tr><tr><td>speaker</td><td>speaker</td></tr><tr><td>sensor</td><td>sensor</td></tr><tr><td>fridge</td><td>fridge, refrigerator</td></tr></tbody></table>
+<p>&quot;lamp&quot; is not a light alias, and plurals such as &quot;lights&quot; are not aliases unless added.</p>
+<h2 id="matching-rules">Matching rules</h2>
+<p>A device matches when every query word starts a word in its name, its room name or one of its type&#39;s aliases.</p>
+<ol><li><p><strong>Normalize.</strong> Convert text to Unicode NFC, then fold case without locale rules. &quot;LAMP&quot;, &quot;Lamp&quot; and &quot;lamp&quot; are equal.</p></li><li><p><strong>Split into words.</strong> A word is a longest run of word characters: Unicode letters (L*), combining marks (M*) and digits (N*). Everything else separates words: spaces, punctuation such as - _ &#39; /, symbols and emoji. Marks count as word characters so that Bangla vowel signs stay inside their word.</p></li><li><p><strong>Query tokens.</strong> The query&#39;s tokens are its words, with duplicates removed. &quot;lamp lamp&quot; has one token.</p></li><li><p><strong>Texts.</strong> A device has separate texts: its name, its room (if any), and each alias of its type. A token never spans two texts.</p></li><li><p><strong>Token matches a text.</strong> Let w₁ … wₖ be the text&#39;s words. Token t matches if, for some i, t is a prefix of wᵢwᵢ₊₁…wₖ, the words from wᵢ onward joined with no separators. So a token must begin at the start of a word, and may run on into the next words of the same text.</p></li><li><p><strong>Token matches a device.</strong> The token matches at least one of the device&#39;s texts.</p></li><li><p><strong>Device matches the query.</strong> Every token matches the device. Tokens are checked independently: different tokens may match different texts, and two tokens may match the same word.</p></li><li><p><strong>Empty query.</strong> A query with no tokens (empty, spaces only or punctuation only) matches every device.</p></li><li><p><strong>Output.</strong> The ids of matching devices, in input order. Ranking is not part of this problem.</p></li></ol>
+<p>In one line, where ⪯ means &quot;is a prefix of&quot;:</p>
+<pre><code class="language-latex">\mathrm{match}(d, q) \iff \forall t \in T(q)\; \exists x \in X(d)\; \exists i : \; t \preceq w_i(x)\, w_{i+1}(x) \cdots w_k(x)</code></pre>
+<p>T(q) is the set of query tokens, X(d) the device&#39;s texts, and w₁(x) … wₖ(x) the words of text x.</p>
+<h2 id="interface">Interface</h2>
+<p>The engine is built once from the device list, then <code>search</code> is called with the full query text after every change.</p>
+<pre><code class="language-swift">enum DeviceType: CaseIterable {
+    case light, television, airConditioner, fan, plug,
+         lock, camera, speaker, sensor, fridge
+}
+
+struct Device {
+    let id: Int
+    let name: String      // 1...200 characters
+    let room: String?     // nil, or 1...100 characters
+    let type: DeviceType
+}
+
+final class DeviceSearch {
+    /// Called once with the full device list and the alias table.
+    init(devices: [Device], aliases: [DeviceType: [String]])
+
+    /// Called after every change to the search text:
+    /// a keystroke, a paste, a delete or an edit in the middle.
+    /// Returns the ids of matching devices, in input order.
+    func search(_ query: String) -&gt; [Int]
+}</code></pre>
+<p>Test format: a device list plus a list of queries; the expected output is one id list per query.</p>
+<h2 id="constraints">Constraints</h2>
+<ul><li><p>0 ≤ N ≤ 500 devices</p></li><li><p>1 ≤ name length ≤ 200 characters; room is nil or 1–100 characters</p></li><li><p>10 types, each with 1–5 aliases of at most 30 characters</p></li><li><p>0 ≤ query length ≤ 300 characters</p></li><li><p><code>search</code> runs on the main thread and must return within 16 ms (one frame at 60 Hz) on the oldest supported iPhone</p></li><li><p>The device list does not change while the user is typing; when it changes, a new <code>DeviceSearch</code> is built</p></li></ul>
+<h2 id="example-dataset">Example dataset</h2>
+<p>Every test case below uses these 10 devices. The last two columns show the normalized words of the name and room; type words come from the alias table.</p>
+<table><thead><tr><th>ID</th><th>Name</th><th>Room</th><th>Type</th><th>Name words</th><th>Room words</th></tr></thead><tbody><tr><td>1</td><td>Ceiling Lamp</td><td>Living Room</td><td>light</td><td>ceiling, lamp</td><td>living, room</td></tr><tr><td>2</td><td>Samsung Frame</td><td>Bedroom</td><td>television</td><td>samsung, frame</td><td>bedroom</td></tr><tr><td>3</td><td>Bedside Lamp</td><td>Bedroom</td><td>light</td><td>bedside, lamp</td><td>bedroom</td></tr><tr><td>4</td><td>Daikin Split</td><td>Living Room</td><td>airConditioner</td><td>daikin, split</td><td>living, room</td></tr><tr><td>5</td><td>Ceiling Fan</td><td>Living Room</td><td>fan</td><td>ceiling, fan</td><td>living, room</td></tr><tr><td>6</td><td>Mom&#39;s TV</td><td>TV Room</td><td>television</td><td>mom, s, tv</td><td>tv, room</td></tr><tr><td>7</td><td>Lamp2</td><td>Kids&#39; Room</td><td>light</td><td>lamp2</td><td>kids, room</td></tr><tr><td>8</td><td>Reading Light</td><td>Master Bed Room</td><td>light</td><td>reading, light</td><td>master, bed, room</td></tr><tr><td>9</td><td>Front Door</td><td>(no room)</td><td>lock</td><td>front, door</td><td>(none)</td></tr><tr><td>10</td><td>Table Fan</td><td>বসার ঘর</td><td>fan</td><td>table, fan</td><td>বসার, ঘর</td></tr></tbody></table>
+<h2 id="test-cases">Test cases</h2>
+<p>38 cases with fixed answers, grouped by the rule each one tests. Results are device ids from the example dataset.</p>
+<h3 id="a-basics">A. Basics</h3>
+<table><thead><tr><th>Query</th><th>Tokens</th><th>Result</th><th>Why</th></tr></thead><tbody><tr><td><code>&quot;&quot;</code></td><td>none</td><td>all (1–10)</td><td>An empty query matches every device</td></tr><tr><td><code>&quot;lamp&quot;</code></td><td>lamp</td><td>1, 3, 7</td><td>Starts a word in names 1 and 3, and starts &quot;lamp2&quot; in 7. Light 8 is excluded: &quot;lamp&quot; is not a light alias</td></tr><tr><td><code>&quot;LAMP&quot;</code></td><td>lamp</td><td>1, 3, 7</td><td>Case is ignored</td></tr><tr><td><code>&quot;liv&quot;</code></td><td>liv</td><td>1, 4, 5</td><td>Prefix of &quot;living&quot;</td></tr><tr><td><code>&quot;fan&quot;</code></td><td>fan</td><td>5, 10</td><td>Matches both name and type</td></tr><tr><td><code>&quot;xyz&quot;</code></td><td>xyz</td><td>none</td><td>No word starts with &quot;xyz&quot;</td></tr></tbody></table>
+<h3 id="b-word-start-rule">B. Word-start rule</h3>
+<table><thead><tr><th>Query</th><th>Tokens</th><th>Result</th><th>Why</th></tr></thead><tbody><tr><td><code>&quot;ing&quot;</code></td><td>ing</td><td>none</td><td>Inside &quot;ceiling&quot;, &quot;living&quot; and &quot;reading&quot;, never at a word start</td></tr><tr><td><code>&quot;room&quot;</code></td><td>room</td><td>1, 4, 5, 6, 7, 8</td><td>Matches the word &quot;room&quot;. 2 and 3 are excluded: in &quot;Bedroom&quot; the letters sit inside one word</td></tr><tr><td><code>&quot;2&quot;</code></td><td>2</td><td>none</td><td>&quot;Lamp2&quot; is one word, so &quot;2&quot; is not at a word start</td></tr></tbody></table>
+<h3 id="c-words-joined-without-spaces">C. Words joined without spaces</h3>
+<table><thead><tr><th>Query</th><th>Tokens</th><th>Result</th><th>Why</th></tr></thead><tbody><tr><td><code>&quot;bedroom&quot;</code></td><td>bedroom</td><td>2, 3, 8</td><td>The word &quot;bedroom&quot; in 2 and 3; &quot;bed&quot; + &quot;room&quot; joined in 8</td></tr><tr><td><code>&quot;livingroom&quot;</code></td><td>livingroom</td><td>1, 4, 5</td><td>&quot;living&quot; + &quot;room&quot; joined</td></tr><tr><td><code>&quot;ceilinglamp&quot;</code></td><td>ceilinglamp</td><td>1</td><td>Name of 1 joined; 5 gives &quot;ceilingfan&quot;</td></tr><tr><td><code>&quot;moms&quot;</code></td><td>moms</td><td>6</td><td>&quot;mom&quot; + &quot;s&quot; joined; the apostrophe is a separator</td></tr><tr><td><code>&quot;lampliving&quot;</code></td><td>lampliving</td><td>none</td><td>Would need the name and room joined; a token never spans two texts</td></tr><tr><td><code>&quot;bed room&quot;</code></td><td>bed, room</td><td>8</td><td>&quot;bed&quot; matches 2, 3, 8, but &quot;room&quot; matches only 8 of them. Compare <code>&quot;bedroom&quot;</code></td></tr></tbody></table>
+<h3 id="d-words-matching-different-fields">D. Words matching different fields</h3>
+<table><thead><tr><th>Query</th><th>Tokens</th><th>Result</th><th>Why</th></tr></thead><tbody><tr><td><code>&quot;bed lamp&quot;</code></td><td>bed, lamp</td><td>3</td><td>bed → room &quot;Bedroom&quot;; lamp → name</td></tr><tr><td><code>&quot;lamp bed&quot;</code></td><td>lamp, bed</td><td>3</td><td>Token order does not matter</td></tr><tr><td><code>&quot;living light&quot;</code></td><td>living, light</td><td>1</td><td>living → room; light → type. 4 is an AC and 5 a fan</td></tr><tr><td><code>&quot;living fan&quot;</code></td><td>living, fan</td><td>5</td><td>living → room; fan → name and type</td></tr><tr><td><code>&quot;samsung bed tv&quot;</code></td><td>samsung, bed, tv</td><td>2</td><td>One token each in name, room and type</td></tr><tr><td><code>&quot;tv&quot;</code></td><td>tv</td><td>2, 6</td><td>2 through its type alias; 6 through name, room and type</td></tr><tr><td><code>&quot;tv room&quot;</code></td><td>tv, room</td><td>6</td><td>2 is a TV, but &quot;room&quot; sits inside &quot;Bedroom&quot;</td></tr><tr><td><code>&quot;front lock&quot;</code></td><td>front, lock</td><td>9</td><td>A device with no room still matches on name and type</td></tr></tbody></table>
+<h3 id="e-type-aliases">E. Type aliases</h3>
+<table><thead><tr><th>Query</th><th>Tokens</th><th>Result</th><th>Why</th></tr></thead><tbody><tr><td><code>&quot;television&quot;</code></td><td>television</td><td>2, 6</td><td>Canonical type name</td></tr><tr><td><code>&quot;ac&quot;</code></td><td>ac</td><td>4</td><td>Alias &quot;ac&quot;</td></tr><tr><td><code>&quot;air&quot;</code></td><td>air</td><td>4</td><td>Aliases &quot;air conditioner&quot; and &quot;aircon&quot;</td></tr><tr><td><code>&quot;cond&quot;</code></td><td>cond</td><td>4</td><td>Second word of the alias &quot;air conditioner&quot;</td></tr><tr><td><code>&quot;bulb&quot;</code></td><td>bulb</td><td>1, 3, 7, 8</td><td>Alias shared by every light</td></tr><tr><td><code>&quot;lights&quot;</code></td><td>lights</td><td>none</td><td>No plurals: &quot;lights&quot; is longer than &quot;light&quot;</td></tr></tbody></table>
+<h3 id="f-repeated-and-overlapping-tokens">F. Repeated and overlapping tokens</h3>
+<table><thead><tr><th>Query</th><th>Tokens</th><th>Result</th><th>Why</th></tr></thead><tbody><tr><td><code>&quot;lamp lamp&quot;</code></td><td>lamp</td><td>1, 3, 7</td><td>Duplicate tokens are removed</td></tr><tr><td><code>&quot;bed bedroom&quot;</code></td><td>bed, bedroom</td><td>2, 3, 8</td><td>Both tokens may use the same word &quot;bedroom&quot;</td></tr><tr><td><code>&quot;l la lam&quot;</code></td><td>l, la, lam</td><td>1, 3, 7</td><td>Each token is checked on its own; all three are prefixes of &quot;lamp&quot;</td></tr></tbody></table>
+<h3 id="g-separators-and-unicode">G. Separators and Unicode</h3>
+<table><thead><tr><th>Query</th><th>Tokens</th><th>Result</th><th>Why</th></tr></thead><tbody><tr><td><code>&quot;kids-room&quot;</code></td><td>kids, room</td><td>7</td><td>&quot;-&quot; separates words in the query too</td></tr><tr><td><code>&quot;mom&#39;s&quot;</code></td><td>mom, s</td><td>6</td><td>The apostrophe splits the query; only 6 has both words</td></tr><tr><td><code>&quot;!!!&quot;</code></td><td>none</td><td>all (1–10)</td><td>Punctuation only, so it behaves as an empty query</td></tr><tr><td><code>&quot;💡&quot;</code></td><td>none</td><td>all (1–10)</td><td>Emoji are separators, so this is an empty query</td></tr><tr><td><code>&quot;বসা&quot;</code></td><td>বসা</td><td>10</td><td>Prefix of &quot;বসার&quot;; the vowel sign া is a mark and stays in the word</td></tr><tr><td><code>&quot;ঘর fan&quot;</code></td><td>ঘর, fan</td><td>10</td><td>Bangla room word plus English name word</td></tr></tbody></table>
+<h2 id="incremental-typing">Incremental typing</h2>
+<p>Every call must return exactly what a fresh call with the same query would return, whatever the previous query was. The table shows typing &quot;bed lamp&quot;, then deleting back to &quot;bed&quot;.</p>
+<table><thead><tr><th>After</th><th>Query</th><th>Tokens</th><th>Result</th></tr></thead><tbody><tr><td>type b</td><td><code>&quot;b&quot;</code></td><td>b</td><td>1, 2, 3, 7, 8</td></tr><tr><td>type e</td><td><code>&quot;be&quot;</code></td><td>be</td><td>2, 3, 8</td></tr><tr><td>type d</td><td><code>&quot;bed&quot;</code></td><td>bed</td><td>2, 3, 8</td></tr><tr><td>type space</td><td><code>&quot;bed &quot;</code></td><td>bed</td><td>2, 3, 8</td></tr><tr><td>type l</td><td><code>&quot;bed l&quot;</code></td><td>bed, l</td><td>3, 8</td></tr><tr><td>type a</td><td><code>&quot;bed la&quot;</code></td><td>bed, la</td><td>3</td></tr><tr><td>type m</td><td><code>&quot;bed lam&quot;</code></td><td>bed, lam</td><td>3</td></tr><tr><td>type p</td><td><code>&quot;bed lamp&quot;</code></td><td>bed, lamp</td><td>3</td></tr><tr><td>delete 3 characters</td><td><code>&quot;bed l&quot;</code></td><td>bed, l</td><td>3, 8</td></tr><tr><td>delete 2 characters</td><td><code>&quot;bed&quot;</code></td><td>bed</td><td>2, 3, 8</td></tr></tbody></table>
+<p>At <code>&quot;b&quot;</code>, devices 1 and 7 appear only through the light alias &quot;bulb&quot;.</p>
+<p><strong>Subset property.</strong> If norm(previous) is a prefix of norm(next), then result(next) ⊆ result(previous). Typing only lengthens the last token or adds a new one, and both can only remove devices. A solution may therefore filter the previous result instead of all N devices, and keep a stack of earlier results to answer deletes.</p>
+<p><strong>Compare normalized text, not raw text.</strong> In Bangla, typing ে then া turns &quot;কে&quot; into &quot;কো&quot; under NFC, which does not extend &quot;কে&quot;. Whenever norm(previous) is not a prefix of norm(next) (this case, a paste, or an edit in the middle), search from scratch.</p>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul><li><p>Typo tolerance: &quot;ligth&quot; does not find lights</p></li><li><p>Plurals and stemming: &quot;lights&quot; does not match &quot;light&quot;</p></li><li><p>Synonyms outside the alias table: &quot;lamp&quot; does not find every light</p></li><li><p>Accent folding: &quot;cafe&quot; does not match &quot;Café&quot;</p></li><li><p>Transliteration: &quot;ghor&quot; does not find &quot;ঘর&quot;</p></li><li><p>Ranking and match highlighting: results come in input order, and the on-device LLM re-ranks them in a later step</p></li><li><p>Device list changes while the user is typing</p></li></ul>
+<h2 id="open-decisions">Open decisions</h2>
+<p>This statement fixes a default for each question below. Each can change on its own without affecting the other rules, but the test cases named would change with it.</p>
+<table><thead><tr><th>#</th><th>Question</th><th>Current rule</th><th>Alternative</th><th>Cases affected</th></tr></thead><tbody><tr><td>1</td><td>Should &quot;bed room&quot; find &quot;Bedroom&quot;?</td><td>No: only device 8</td><td>Also match the whole query with spaces removed, as one token</td><td>C &quot;bed room&quot;</td></tr><tr><td>2</td><td>Should a letter–digit boundary split words?</td><td>No: &quot;2&quot; does not find &quot;Lamp2&quot;</td><td>Split, so &quot;Lamp2&quot; has words &quot;lamp&quot; and &quot;2&quot;</td><td>B &quot;2&quot;</td></tr><tr><td>3</td><td>Should plurals be aliases?</td><td>No</td><td>Add &quot;lights&quot;, &quot;fans&quot;, &quot;tvs&quot; and so on</td><td>E &quot;lights&quot;</td></tr><tr><td>4</td><td>Should &quot;lamp&quot; be a light alias?</td><td>No</td><td>Add it, so &quot;lamp&quot; also finds device 8</td><td>A &quot;lamp&quot;, D &quot;bed lamp&quot;, D &quot;lamp bed&quot;, F &quot;lamp lamp&quot;, F &quot;l la lam&quot;, and the incremental-typing table</td></tr><tr><td>5</td><td>What does an empty query show?</td><td>All devices</td><td>No devices</td><td>A &quot;&quot;, G &quot;!!!&quot;, G emoji</td></tr></tbody></table>
+<h2 id="follow-up-challenges">Follow-up challenges</h2>
+<ol><li><p>Answer each keystroke without scanning all N devices, using the subset property.</p></li><li><p>Keep the 16 ms budget at N = 100,000. Hint: index word starts, for example a trie over each text&#39;s word suffixes that maps to device ids.</p></li><li><p>Return which text and character range matched each token, so the UI can highlight it.</p></li><li><p>Support adding, renaming and deleting a device without rebuilding the whole index.</p></li></ol>
+</body>
+</html>

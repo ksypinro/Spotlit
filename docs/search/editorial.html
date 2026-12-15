@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device search editorial</title>
+<meta name="claude:search" content="An interactive algorithm editorial on searching smart-home devices by name, room and type as the user types. It walks through five solutions, from brute force to an incremental word-start suffix array, each with step-by-step simulations, diagrams, Swift code and complexity analysis. Includes a live benchmark and a test runner, like a competitive-programming editorial or explorable explanation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e6e8ec);--mut:light-dark(#545b67,#a3aab5);--rule:light-dark(#dfe2e6,#2a3039);--acc:light-dark(#c1121f,#f2545b);--pru:light-dark(#0b4f8a,#7ab3ec);--t1:light-dark(#c1121f,#f2545b);--t2:light-dark(#1f63a6,#4790d8);--t3:light-dark(#b35c00,#d4822a);--t4:light-dark(#6a46b5,#9a72e0);--on:light-dark(#fff,#0f1217);--good:light-dark(#17703d,#4cc38a);--tint:light-dark(#fbeaeb,#2a1719);--ptint:light-dark(#e8f0f8,#14243a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.08;margin:0 0 .45em}h1{font-size:clamp(34px,4.4vw,52px)}h2{font-size:clamp(28px,3.3vw,40px)}h3{font-size:20px;line-height:1.25}
+p{margin:0 0 1em;max-width:68ch}a{color:var(--pru)}
+code,pre,.mono,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:.84em}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);border-radius:8px;cursor:pointer}button.pri{background:var(--ink);color:var(--bg)}button:disabled{opacity:.4;cursor:default}
+input[type=text],select{min-height:44px;padding:0 12px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);width:100%}
+:focus-visible{outline:3px solid var(--t2);outline-offset:2px}
+mark{color:var(--on);border-radius:2px}.t1{background:var(--t1)}.t2{background:var(--t2)}.t3{background:var(--t3)}.t4{background:var(--t4)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(24px,3.5vw,56px);align-items:start}
+.hero-text{grid-column:2;grid-row:1}.plate{grid-column:1;grid-row:1}
+.lead{font-size:19px;line-height:1.5}
+.plate{border-top:3px solid var(--ink);padding-top:16px}
+.qrow{display:flex;gap:10px;align-items:center}
+#q{font-size:22px;min-height:56px;font-family:"JetBrains Mono",ui-monospace,monospace;border-width:2px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.presets button{min-height:36px;padding:0 10px;font-family:"JetBrains Mono",monospace;font-size:14px;border-color:var(--rule)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:32px;font-size:15px}
+.chip{font-family:"JetBrains Mono",monospace;color:var(--on);padding:2px 10px;border-radius:999px;font-size:14px}
+.muted{color:var(--mut)}.small{font-size:14px}
+.cards{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.dev{border:1.5px solid var(--ink);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;transition:opacity .2s}
+.dev.miss{opacity:.38;border-color:var(--rule);border-style:dashed}
+.dev b{font-size:13px;color:var(--mut);font-weight:600}
+.dev .f{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:6px}
+.dev .f span:first-child{color:var(--mut);font-size:12.5px;padding-top:1px}
+.dev .w{font-family:"JetBrains Mono",monospace;font-size:13px;overflow-wrap:anywhere}
+.why{font-size:12.5px;color:var(--mut);margin-top:4px;min-height:1.2em}
+.ladder{margin:22px 0 6px;border-top:1px solid var(--rule);padding-top:12px}
+.ladder h3{font-size:15px;margin-bottom:8px}
+.lrow{display:grid;grid-template-columns:7.6em minmax(0,1fr);gap:8px;align-items:center;font-size:13.5px;margin:5px 0}
+.lbar{display:flex;align-items:center;gap:6px}.lbar i{display:block;height:14px;width:calc(var(--p) * .74%);background:var(--pru);border-radius:0 4px 4px 0}
+.lbar span{font-family:"JetBrains Mono",monospace;font-size:12.5px;white-space:nowrap}
+.levels{margin:16px 0 0;padding:0;list-style:none;font-size:15px}.levels li{padding:6px 0;border-top:1px solid var(--rule)}
+.lv{display:inline-block;font-size:12.5px;border:1.5px solid currentColor;border-radius:999px;padding:0 8px;margin-right:6px;font-weight:600}
+.lv.b{color:var(--good)}.lv.i{color:var(--t2)}.lv.e{color:var(--t3)}.lv.g{color:var(--acc)}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.hero-text,.plate{grid-column:1}.plate{grid-row:2}}
+</style>
+<header class="band">
+ <div class="wrap hero">
+  <div class="hero-text">
+   <h1>Device search, five ways</h1>
+   <p class="lead">One set of matching rules, five algorithms. On a 500-device home the best one does about 400× less work per keystroke than the first.</p>
+   <div class="ladder" aria-label="Character checks per keystroke, 500 devices">
+    <h3>Character checks per keystroke, 500 devices (log scale)</h3>
+    <div class="lrow"><span>1 Brute force</span><div class="lbar"><i style="--p:92.5"></i><span>42,395</span></div></div>
+    <div class="lrow"><span>2 Precomputed</span><div class="lbar"><i style="--p:70.5"></i><span>3,339</span></div></div>
+    <div class="lrow"><span>3 Incremental</span><div class="lbar"><i style="--p:50.0"></i><span>318</span></div></div>
+    <div class="lrow"><span>4 Suffix array</span><div class="lbar"><i style="--p:47.6"></i><span>240</span></div></div>
+    <div class="lrow"><span>5 Cursor</span><div class="lbar"><i style="--p:40.3"></i><span>104</span></div></div>
+   </div>
+   <p class="small muted">Measured with this page's own code on a generated 500-device home and a 51-keystroke typing session.</p>
+   <ul class="levels">
+    <li><span class="lv b">Beginner</span>The rules, then Solution 1</li>
+    <li><span class="lv i">Intermediate</span>Solutions 2 and 3</li>
+    <li><span class="lv e">Expert</span>Solution 4</li>
+    <li><span class="lv g">Grandmaster</span>Solution 5 and the race</li>
+   </ul>
+  </div>
+  <figure class="plate" style="margin:0">
+   <label for="q" class="small muted">Search the example home (10 devices)</label>
+   <div class="qrow"><input type="text" id="q" value="bed lamp" autocomplete="off" spellcheck="false" aria-describedby="qcount"></div>
+   <div class="presets" id="presets"></div>
+   <div class="chips" id="qchips"></div>
+   <ul class="cards" id="cards" aria-live="polite"></ul>
+   <figcaption class="small muted" id="qcount" style="margin-top:10px">Each token gets a colour. A device stays lit only when every token is found at the start of a word in its name, room or type.</figcaption>
+  </figure>
+ </div>
+</header>
+
+<style>
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;padding:6px max(5vw,16px);max-width:1240px;margin:0 auto}
+nav.toc a{flex:none;padding:10px 10px;text-decoration:none;color:var(--ink);font-size:15px;border-radius:6px}
+nav.toc a:hover{background:var(--ptint)}
+@media(max-width:900px){nav.toc{position:static}}
+</style>
+<nav class="toc" aria-label="Sections"><div class="scroll">
+ <a href="#symbols">Symbols</a><a href="#rules">The rules</a><a href="#s1">1 Brute force</a><a href="#s2">2 Precomputed</a><a href="#s3">3 Incremental</a><a href="#s4">4 Suffix array</a><a href="#s5">5 Cursor</a><a href="#race">The race</a><a href="#tests">Tests</a><a href="#ship">What to ship</a>
+</div></nav>
+
+<style>
+.sym{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(20px,4vw,56px);align-items:start}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;border-bottom:1.5px solid var(--ink)}
+td.mono,th.mono{font-variant-numeric:tabular-nums}
+@media(max-width:800px){.sym{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="symbols">
+ <div class="wrap sym">
+  <div>
+   <h2>Every cost is written with these letters</h2>
+   <p>Each solution ends with a complexity box. The letters below appear in all of them, with their size in a realistic 500-device home so the formulas turn into numbers.</p>
+   <p class="muted small">The problem statement fixes the rules: a query is split into tokens, and a device matches when every token starts a word (or a run of joined words) in its name, room or one of its type's aliases.</p>
+  </div>
+  <div class="scroll">
+   <table class="stack">
+    <thead><tr><th>Symbol</th><th>Meaning</th><th>500-device home</th></tr></thead>
+    <tbody>
+     <tr><td class="mono">N</td><td>Devices</td><td>500</td></tr>
+     <tr><td class="mono">L</td><td>Characters in one device's texts: name, room and type aliases</td><td>up to 450</td></tr>
+     <tr><td class="mono">W</td><td>Word starts in one device</td><td>about 6.4 on average</td></tr>
+     <tr><td class="mono">P</td><td>Word starts in all devices, N × W</td><td>3,207</td></tr>
+     <tr><td class="mono">q</td><td>Query length</td><td>up to 300</td></tr>
+     <tr><td class="mono">m</td><td>Tokens in the query</td><td>usually 1–3</td></tr>
+     <tr><td class="mono">|t|</td><td>Length of one token</td><td>usually 1–10</td></tr>
+     <tr><td class="mono">R</td><td>Devices in the previous result (the survivors)</td><td>shrinks as you type</td></tr>
+     <tr><td class="mono">occ(t)</td><td>Word starts whose joined text begins with t</td><td>at most P</td></tr>
+     <tr><td class="mono">w</td><td>Bits in a machine word</td><td>64 on iPhone</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<style>
+.rule-top{border-top:3px solid var(--ink)}
+.sim{border:1.5px solid var(--ink);border-radius:12px;padding:clamp(14px,2vw,22px);margin:22px 0;background:var(--bg)}
+.sim>h3{margin-bottom:6px}
+.sim .hint{font-size:14.5px;color:var(--mut);margin:0 0 12px;max-width:80ch}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.ctl label{display:flex;align-items:center;gap:8px;font-size:14px}
+.ctl input[type=range]{width:110px;accent-color:var(--ink);min-height:44px}
+.pos{font-size:13.5px;color:var(--mut);font-family:"JetBrains Mono",monospace}
+.field{display:grid;gap:4px;font-size:14px}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.cellrow{display:flex;gap:2px;align-items:flex-end}
+.cell{width:24px;height:32px;display:grid;place-items:center;border:1.5px solid var(--rule);border-radius:4px;font-family:"JetBrains Mono",monospace;font-size:14px;flex:none;position:relative}
+.cell small{position:absolute;bottom:-17px;font-size:10.5px;color:var(--mut)}
+.cell.ws{border-left:4px solid var(--ink)}
+.cell.sep{background:var(--ink);color:var(--bg);border-color:var(--ink);width:14px;font-size:10px}
+.cell.mk{border-color:var(--t4);border-width:2px}.cell.dg{border-color:var(--t3);border-width:2px}.cell.sp{border-style:dashed;color:var(--mut)}
+.cell.eq{background:var(--good);color:var(--on);border-color:var(--good)}
+.cell.ne{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.cell.cur{outline:3px solid var(--t2);outline-offset:1px}
+.cell.ghost{opacity:.35}
+.counters{display:flex;flex-wrap:wrap;gap:24px;margin:12px 0}
+.counter b{display:block;font-size:30px;font-weight:600;line-height:1.1}
+.counter span{font-size:13.5px;color:var(--mut)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.split.wide{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:860px){.split,.split.wide,.fields{grid-template-columns:minmax(0,1fr)}}
+.wordchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.wordchips span{font-family:"JetBrains Mono",monospace;font-size:14px;border:1.5px solid var(--ink);border-radius:6px;padding:2px 8px}
+.msg{font-size:15px;min-height:1.6em;margin:10px 0 0}
+.code{border:1.5px solid var(--ink);border-radius:10px;margin:0 0 18px;overflow:hidden}
+.codebar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px 4px 14px;border-bottom:1px solid var(--rule);font-size:14px}
+.codebar button{min-height:38px;font-size:14px}
+.code pre{margin:0;padding:14px 16px;font-size:13px;line-height:1.55;max-height:560px}
+.code pre code{font-size:inherit;overflow-wrap:normal}
+.cx h3{margin-bottom:6px}
+.big{font-size:clamp(34px,4vw,48px);font-weight:600;line-height:1;margin:4px 0}
+.gain{border-left:4px solid var(--acc);padding:6px 0 6px 14px;margin:16px 0 0;max-width:none}
+.kick{font-size:15px;color:var(--mut);margin:0 0 10px}
+.sol{border-top:3px solid var(--ink)}
+figure{margin:18px 0}
+figure svg{width:100%;max-width:760px;height:auto;display:block;color:var(--ink)}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,48px);align-items:start;margin-bottom:8px}.intro figure{margin:0}.intro p{max-width:62ch}
+@media(max-width:900px){.intro{grid-template-columns:minmax(0,1fr)}}
+figcaption{font-size:14.5px;color:var(--mut);margin-top:6px;max-width:80ch}
+.devstrip{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.dchip{min-width:44px;padding:4px 8px;border:1.5px solid var(--rule);border-radius:6px;font-family:"JetBrains Mono",monospace;font-size:13px;text-align:center}
+.dchip.now{border-color:var(--t2);outline:2px solid var(--t2)}
+.dchip.yes{background:var(--good);border-color:var(--good);color:var(--on)}
+.dchip.no{border-style:dashed;color:var(--mut)}
+.log{font-family:"JetBrains Mono",monospace;font-size:12.5px;line-height:1.6;color:var(--mut);margin:10px 0 0;padding:0;list-style:none;min-height:8em}
+.log li:last-child{color:var(--ink);font-weight:600}
+.irow{display:flex;align-items:center;gap:8px;margin:5px 0;width:max-content}
+.irow .id{width:2.4em;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--mut);flex:none;text-align:right}
+.irow.dim{opacity:.35}
+.irow .cell{width:18px;height:26px;font-size:12.5px}
+.irow .cell.sep{width:10px}
+.cell.lv1{box-shadow:inset 0 -4px 0 var(--t1)}.cell.lv2{box-shadow:inset 0 -4px 0 var(--t2)}.cell.lv3{box-shadow:inset 0 -4px 0 var(--t3)}.cell.lv4{box-shadow:inset 0 -4px 0 var(--t4)}
+.cell.hl1{background:var(--t1);color:var(--on);border-color:var(--t1)}.cell.hl2{background:var(--t2);color:var(--on);border-color:var(--t2)}.cell.hl3{background:var(--t3);color:var(--on);border-color:var(--t3)}.cell.hl4{background:var(--t4);color:var(--on);border-color:var(--t4)}
+</style>
+<section class="band rule-top" id="rules">
+ <div class="wrap">
+  <p class="kick"><span class="lv b">Beginner</span> Before any algorithm</p>
+  <h2>A token must start a word, and may run on into the next ones</h2>
+  <p>Every solution below implements the same two steps. First, each text is lowercased, put in Unicode NFC form and cut into words: runs of letters, combining marks and digits. Second, a token matches a text when it equals the beginning of the text's words joined together, starting at some word. So <code>bedroom</code> matches “Master Bed Room”, but <code>ing</code> never matches “Living”.</p>
+  <div class="split">
+   <div class="sim" id="simA">
+    <h3>Cut a text into words</h3>
+    <p class="hint">Type anything. Letters, marks and digits stay; every other character cuts.</p>
+    <label class="field" for="spIn">Text<input type="text" id="spIn" value="Mom's TV — Kids' Room 2" autocomplete="off"></label>
+    <div class="presets" id="spPre"></div>
+    <div class="scroll" style="padding-bottom:20px"><div class="cellrow" id="spCells"></div></div>
+    <p class="small muted" style="margin:4px 0">L letter · M mark · N digit · dashed: separator</p>
+    <div class="small">Words</div>
+    <div class="wordchips" id="spWords"></div>
+    <div class="small">Joined, with a thick left edge at each word start</div>
+    <div class="scroll"><div class="cellrow" id="spJoined" style="margin-top:6px"></div></div>
+   </div>
+   <div class="sim" id="simB">
+    <h3>Slide a token along the word starts</h3>
+    <p class="hint">The token is tried at each word start in turn, one character at a time, until one start matches completely.</p>
+    <div class="fields">
+     <label class="field" for="alText">Text<select id="alText"></select></label>
+     <label class="field" for="alTok">Token<input type="text" id="alTok" value="bedroom" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="ctl" id="alctl"></div>
+    <div class="scroll"><div id="alView" style="padding:4px 0"></div></div>
+    <p class="msg" id="alMsg"></p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sol" id="s1">
+ <div class="wrap">
+  <p class="kick"><span class="lv b">Beginner</span> Solution 1 of 5</p>
+  <h2>Brute force: follow the rules literally</h2>
+  <div class="intro"><div>
+  <p>Translate the rules straight into loops. For every device, for every token, look through each of the device's texts. Clean the text up, then try the token at every word start by gluing the remaining words together and comparing.</p>
+  <p>It is like searching a library by pulling every book off the shelf for every word you remember, and re-reading the cover each time. It is correct, and it is the yardstick every later solution is checked against.</p>
+  </div>
+  <figure>
+   <svg viewBox="0 0 700 314" role="img" aria-label="Brute force is four nested loops; the innermost builds a new string each time, so cost is N times m times W times L" font-family="Literata, Georgia, serif" font-size="14" fill="none" stroke="none"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="8" y="8" width="684" height="274" rx="10" stroke="currentColor" stroke-width="1.5"/><text x="22" y="33" font-size="14" text-anchor="start" font-weight="400" fill="currentColor">for each device</text><text x="678" y="33" font-size="14" text-anchor="end" font-weight="600" fill="currentColor" font-family="JetBrains Mono, monospace">N</text><rect x="28" y="48" width="644" height="228" rx="10" stroke="currentColor" stroke-width="1.5"/><text x="42" y="73" font-size="14" text-anchor="start" font-weight="400" fill="currentColor">for each token</text><text x="658" y="73" font-size="14" text-anchor="end" font-weight="600" fill="currentColor" font-family="JetBrains Mono, monospace">× m</text><rect x="48" y="88" width="604" height="182" rx="10" stroke="currentColor" stroke-width="1.5"/><text x="62" y="113" font-size="14" text-anchor="start" font-weight="400" fill="currentColor">for each text: lowercase, NFC, cut into words again</text><text x="638" y="113" font-size="14" text-anchor="end" font-weight="600" fill="currentColor" font-family="JetBrains Mono, monospace">+ L per text</text><rect x="68" y="128" width="564" height="136" rx="10" stroke="currentColor" stroke-width="1.5"/><text x="82" y="153" font-size="14" text-anchor="start" font-weight="400" fill="currentColor">for each word start i</text><text x="618" y="153" font-size="14" text-anchor="end" font-weight="600" fill="currentColor" font-family="JetBrains Mono, monospace">× W</text><rect x="88" y="168" width="524" height="90" rx="10" stroke="var(--acc)" stroke-width="2.5"/><text x="102" y="193" font-size="14" text-anchor="start" font-weight="600" fill="var(--acc)">glue words i … k into a new string, compare with the token</text><text x="598" y="193" font-size="14" text-anchor="end" font-weight="600" fill="var(--acc)" font-family="JetBrains Mono, monospace">× L</text><text x="350" y="304" font-size="13" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">total per keystroke: N · m · W · L</text></svg>
+   <figcaption>Four nested loops. The red, innermost step builds a brand-new string every time it runs, so the work multiplies: N · m · W · L.</figcaption>
+  </figure>
+  </div>
+  <div class="sim" id="sim1">
+   <h3>Watch every check</h3>
+   <p class="hint">Steps through the brute force on the 10-device example. Each step is one text being re-normalized, or one glued string being built and compared.</p>
+   <label class="field" for="s1q" style="max-width:420px">Query<input type="text" id="s1q" value="bed lamp" autocomplete="off" spellcheck="false"></label>
+   <div class="ctl" id="s1ctl"></div>
+   <div class="devstrip" id="s1devs"></div>
+   <div class="split wide">
+    <div>
+     <div class="small muted" id="s1where">Press Step or Play.</div>
+     <div class="scroll"><div id="s1view" style="padding:8px 0 4px"></div></div>
+     <ul class="log" id="s1log"></ul>
+    </div>
+    <div class="counters">
+     <div class="counter"><b id="s1ops">0</b><span>character checks</span></div>
+     <div class="counter"><b id="s1str">0</b><span>strings built</span></div>
+     <div class="counter"><b id="s1norm">0</b><span>texts re-normalized</span></div>
+    </div>
+   </div>
+  </div>
+  <div class="split wide">
+   <div>
+    <div class="code"><div class="codebar"><span>Swift · shared helpers, used by every solution</span><button type="button" class="copy" data-copy="c0">Copy</button></div><pre id="c0"><code>import Foundation
+
+typealias Units = [UInt32]          // Unicode scalar values of normalized text
+let SEP: UInt32 = 0x1F              // never typed, never part of a word
+
+extension Unicode.Scalar {
+    /// Letters, marks and digits are word characters; everything else separates words.
+    var isWordCharacter: Bool {
+        switch properties.generalCategory {
+        case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+             .nonspacingMark, .spacingMark, .enclosingMark,
+             .decimalNumber, .letterNumber, .otherNumber:
+            return true
+        default:
+            return false
+        }
+    }
+}
+
+/// Case-insensitive, NFC: "LAMP", "Lamp" and "lamp" become the same units.
+func normalize(_ s: String) -&gt; String {
+    s.lowercased().precomposedStringWithCanonicalMapping
+}
+
+func words(_ text: String) -&gt; [Units] {
+    var out: [Units] = [], current: Units = []
+    for scalar in normalize(text).unicodeScalars {
+        if scalar.isWordCharacter { current.append(scalar.value) }
+        else if !current.isEmpty { out.append(current); current.removeAll() }
+    }
+    if !current.isEmpty { out.append(current) }
+    return out
+}
+
+/// Query tokens: its words, duplicates removed.
+func tokens(_ query: String) -&gt; [Units] {
+    var seen = Set&lt;Units&gt;()
+    return words(query).filter { seen.insert($0).inserted }
+}
+
+/// Name, room (if any) and every alias of the device's type, as separate texts.
+func texts(of d: Device, _ aliases: [DeviceType: [String]]) -&gt; [String] {
+    [d.name] + (d.room.map { [$0] } ?? []) + (aliases[d.type] ?? [])
+}</code></pre></div>
+    <div class="code"><div class="codebar"><span>Swift · Solution 1</span><button type="button" class="copy" data-copy="c1">Copy</button></div><pre id="c1"><code>final class BruteForceSearch {
+    private let devices: [Device], aliases: [DeviceType: [String]]
+
+    init(devices: [Device], aliases: [DeviceType: [String]]) {
+        self.devices = devices
+        self.aliases = aliases
+    }
+
+    func search(_ query: String) -&gt; [Int] {
+        let toks = tokens(query)
+        return devices.filter { d in
+            toks.allSatisfy { t in                              // every token ...
+                texts(of: d, aliases).contains { text in        // ... in some text ...
+                    let ws = words(text)                        // (normalized again, every time)
+                    return ws.indices.contains { i in           // ... from some word start:
+                        Array(ws[i...].joined()).starts(with: t) // build w_i w_i+1 ... then compare
+                    }
+                }
+            }
+        }.map(\.id)
+    }
+}</code></pre></div>
+   </div>
+   <div class="cx">
+    <h3>Complexity</h3>
+    <p class="big">42,395</p>
+    <p class="small muted">character checks per keystroke at 500 devices</p>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>Part</th><th>Cost</th></tr></thead>
+     <tbody>
+      <tr><td>Build</td><td>Nothing: O(1) time and memory</td></tr>
+      <tr><td>Each keystroke</td><td><b>O(N · m · W · L)</b>. For each device and token, every text is normalized again (L), and every word start builds a joined string of up to L characters (W · L).</td></tr>
+      <tr><td>Extra memory</td><td>O(L): one joined string at a time, but a new one per probe, so a lot of short-lived allocations</td></tr>
+      <tr><td>Worst case, 500 devices</td><td>500 · 3 tokens · 60 word starts · 450 characters ≈ 40 million character steps per keystroke. That is over budget for a 16 ms frame on a phone.</td></tr>
+     </tbody>
+    </table></div>
+    <p class="gain"><b>Starting point.</b> Simple and obviously correct. Every later solution must return exactly the same ids, and the test panel checks that they do.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sol" id="s2">
+ <div class="wrap">
+  <p class="kick"><span class="lv b">Beginner</span> <span class="lv i">Intermediate</span> Solution 2 of 5</p>
+  <h2>Precomputed index: do the slow part once</h2>
+  <div class="intro"><div>
+  <p>Almost all of Solution 1's work repeats on every keystroke: normalizing the same texts and gluing the same words. Devices don't change while the user types, so do it once at startup. Each device becomes one string: its texts' words glued together, with a separator character (␟) between texts. Next to it, store the offset of every word start.</p>
+  <p>Now a token is compared in place, straight inside that string, at each stored offset. No new strings are created. The separator can never be typed, so a comparison always stops at the end of its text. That is how the rule “a token never spans two texts” comes for free.</p>
+  </div>
+  <figure>
+   <svg viewBox="0 0 760 180" role="img" aria-label="Device 8 texts become one index string with separators and seven word starts" font-family="Literata, Georgia, serif" font-size="14" fill="none" stroke="none"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><text x="0" y="22" font-size="15" text-anchor="start" font-weight="600" fill="currentColor">Device 8, as typed</text><text x="0" y="56" font-size="13" text-anchor="start" font-weight="400" fill="var(--mut)">name</text><text x="48" y="56" font-size="15" text-anchor="start" font-weight="400" fill="currentColor">Reading Light</text><text x="0" y="84" font-size="13" text-anchor="start" font-weight="400" fill="var(--mut)">room</text><text x="48" y="84" font-size="15" text-anchor="start" font-weight="400" fill="currentColor">Master Bed Room</text><text x="0" y="112" font-size="13" text-anchor="start" font-weight="400" fill="var(--mut)">type</text><text x="48" y="112" font-size="15" text-anchor="start" font-weight="400" fill="currentColor">light</text><text x="0" y="140" font-size="13" text-anchor="start" font-weight="400" fill="var(--mut)"></text><text x="48" y="140" font-size="15" text-anchor="start" font-weight="400" fill="currentColor">bulb</text><line x1="200" y1="98" x2="292" y2="98" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)"/><text x="246" y="88" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)">once</text><text x="304" y="22" font-size="15" text-anchor="start" font-weight="600" fill="currentColor">Index string and word starts</text><rect x="304.0" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="309.1" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">r</text><line x1="304.0" y1="72" x2="304.0" y2="114" stroke="currentColor" stroke-width="3"/><rect x="315.6" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="320.7" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">e</text><rect x="327.2" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="332.2" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">a</text><rect x="338.8" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="343.9" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">d</text><rect x="350.4" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="355.4" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">i</text><rect x="362.0" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="367.1" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">n</text><rect x="373.6" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="378.7" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">g</text><rect x="385.2" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="390.2" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">l</text><line x1="385.2" y1="72" x2="385.2" y2="114" stroke="currentColor" stroke-width="3"/><rect x="396.8" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="401.9" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">i</text><rect x="408.4" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="413.4" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">g</text><rect x="420.0" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="425.1" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">h</text><rect x="431.6" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="436.7" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">t</text><rect x="443.2" y="84" width="10.1" height="26" rx="2" fill="currentColor"/><rect x="454.8" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="459.8" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">m</text><line x1="454.8" y1="72" x2="454.8" y2="114" stroke="currentColor" stroke-width="3"/><rect x="466.4" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="471.4" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">a</text><rect x="478.0" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="483.1" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">s</text><rect x="489.6" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="494.7" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">t</text><rect x="501.2" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="506.2" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">e</text><rect x="512.8" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="517.8" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">r</text><rect x="524.4" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="529.4" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">b</text><line x1="524.4" y1="72" x2="524.4" y2="114" stroke="currentColor" stroke-width="3"/><rect x="536.0" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="541.0" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">e</text><rect x="547.6" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="552.6" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">d</text><rect x="559.2" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="564.2" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">r</text><line x1="559.2" y1="72" x2="559.2" y2="114" stroke="currentColor" stroke-width="3"/><rect x="570.8" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="575.8" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">o</text><rect x="582.4" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="587.4" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">o</text><rect x="594.0" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="599.0" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">m</text><rect x="605.6" y="84" width="10.1" height="26" rx="2" fill="currentColor"/><rect x="617.2" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="622.2" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">l</text><line x1="617.2" y1="72" x2="617.2" y2="114" stroke="currentColor" stroke-width="3"/><rect x="628.8" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="633.8" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">i</text><rect x="640.4" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="645.4" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">g</text><rect x="652.0" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="657.0" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">h</text><rect x="663.6" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="668.6" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">t</text><rect x="675.2" y="84" width="10.1" height="26" rx="2" fill="currentColor"/><rect x="686.8" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="691.8" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">b</text><line x1="686.8" y1="72" x2="686.8" y2="114" stroke="currentColor" stroke-width="3"/><rect x="698.4" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="703.4" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">u</text><rect x="710.0" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="715.0" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">l</text><rect x="721.6" y="84" width="10.1" height="26" rx="2" stroke="var(--rule)" stroke-width="1"/><text x="726.6" y="102" font-size="12" text-anchor="middle" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">b</text><rect x="733.2" y="84" width="10.1" height="26" rx="2" fill="currentColor"/><text x="304" y="140" font-size="13" text-anchor="start" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">starts = [0, 7, 13, 19, 22, 27, 33]</text><text x="304" y="164" font-size="13" text-anchor="start" font-weight="400" fill="var(--mut)">␟ ends each text, so no token can run from one text into the next</text></svg>
+   <figcaption>Device 8 before and after indexing. The thick ticks are the stored word starts; ␟ separates name, room and each type alias.</figcaption>
+  </figure>
+  </div>
+  <div class="sim" id="sim2">
+   <h3>Scan the index</h3>
+   <p class="hint">Each row is one device's index string. Each step tries the current token at one word start. Rows go grey once a token fails for that device.</p>
+   <label class="field" for="s2q" style="max-width:420px">Query<input type="text" id="s2q" value="bed lamp" autocomplete="off" spellcheck="false"></label>
+   <div class="ctl" id="s2ctl"></div>
+   <div class="counters">
+    <div class="counter"><b id="s2ops">0</b><span>character checks so far</span></div>
+    <div class="counter"><b id="s2brute">0</b><span>Solution 1 needs for this query</span></div>
+    <div class="counter"><b id="s2res">–</b><span>result</span></div>
+   </div>
+   <div class="scroll"><div id="s2view"></div></div>
+  </div>
+  <div class="split wide">
+   <div class="code"><div class="codebar"><span>Swift · Solution 2</span><button type="button" class="copy" data-copy="c2">Copy</button></div><pre id="c2"><code>/// One device, prepared once: words joined, texts separated by SEP.
+/// "Reading Light" / "Master Bed Room" / light / bulb becomes
+/// readinglight␟masterbedroom␟light␟bulb␟ with 7 word starts.
+struct DeviceIndex {
+    private(set) var units: Units = []
+    private(set) var starts: [Int32] = []
+
+    init(_ d: Device, _ aliases: [DeviceType: [String]]) {
+        for (i, text) in texts(of: d, aliases).enumerated() {
+            if i &gt; 0 { units.append(SEP) }
+            for w in words(text) {
+                starts.append(Int32(units.count))
+                units += w
+            }
+        }
+        units.append(SEP)
+    }
+
+    func matches(_ t: Units) -&gt; Bool {
+        starts.contains { hasPrefix(units, at: Int($0), t) }
+    }
+}
+
+@inline(__always)
+func hasPrefix(_ s: Units, at p: Int, _ t: Units) -&gt; Bool {
+    var k = 0
+    while k &lt; t.count &amp;&amp; s[p + k] == t[k] { k += 1 }    // SEP ends every text, so p + k stays in range
+    return k == t.count
+}
+
+final class PrecomputedSearch {
+    let ids: [Int], index: [DeviceIndex]
+
+    init(devices: [Device], aliases: [DeviceType: [String]]) {
+        ids = devices.map(\.id)
+        index = devices.map { DeviceIndex($0, aliases) }   // once: O(N·L)
+    }
+
+    func search(_ query: String) -&gt; [Int] {
+        let toks = tokens(query)
+        return index.indices
+            .filter { i in toks.allSatisfy(index[i].matches) }
+            .map { ids[$0] }
+    }
+}</code></pre></div>
+   <div class="cx">
+    <h3>Complexity</h3>
+    <p class="big">3,339</p>
+    <p class="small muted">character checks per keystroke at 500 devices, 12.7× fewer than Solution 1</p>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>Part</th><th>Cost</th></tr></thead>
+     <tbody>
+      <tr><td>Build</td><td>O(N · L) time, once</td></tr>
+      <tr><td>Memory</td><td>O(N · L): about the size of the device list itself, plus one integer per word start (P)</td></tr>
+      <tr><td>Each keystroke</td><td><b>O(N · m · W · c)</b>, where c is the number of characters compared before the first mismatch. In practice c ≈ 1.1, because most word starts fail on their first letter. Worst case O(N · W · q).</td></tr>
+      <tr><td>Allocations per keystroke</td><td>None except the result</td></tr>
+     </tbody>
+    </table></div>
+    <p class="gain"><b>Better than Solution 1:</b> the factor L is gone. Normalizing and gluing now happen once instead of on every keystroke, and each comparison usually stops after one character. <b>The trade:</b> memory grows from O(L) to O(N · L) for the index. <b>Still weak:</b> every keystroke rescans all N devices for all m tokens, even though one character changed.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.stackv{display:flex;flex-direction:column-reverse;gap:4px;font-family:"JetBrains Mono",monospace;font-size:13px}
+.frame{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border:1.5px solid var(--rule);border-radius:6px;padding:5px 10px}
+.frame.top{border-color:var(--ink);border-width:2px;font-weight:600}
+.frame em{font-style:normal;color:var(--mut)}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.cmp{margin:8px 0}
+.cmp .lrow{grid-template-columns:9.5em minmax(0,1fr)}
+.cmp .lbar i{width:calc(var(--p) * .8%);min-width:2px}
+.cmp .lbar i.alt{background:var(--mut)}
+.sat{font-family:"JetBrains Mono",monospace;font-size:13px;border-collapse:collapse;width:auto;min-width:100%}
+.sat td{padding:2px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.sat td:first-child{color:var(--mut);text-align:right;width:3em}
+.sat td.gut{padding:0 2px;width:auto}
+.sat tr.in td{background:var(--ptint)}
+.sat tr.mid td{outline:2px solid var(--t2);outline-offset:-2px}
+.sat tr.lo td:first-child{box-shadow:inset 4px 0 0 var(--acc)}
+.sat .pre{background:var(--t1);color:var(--on);border-radius:2px}
+.sat .kch{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px;font-weight:600}
+.satbox{max-height:460px;overflow:auto;border:1px solid var(--rule);border-radius:8px}
+.bits{display:grid;grid-template-columns:7em repeat(10,minmax(26px,1fr));gap:3px;align-items:center;font-family:"JetBrains Mono",monospace;font-size:12.5px;margin:4px 0}
+.bits span{text-align:center;border:1.5px solid var(--rule);border-radius:4px;padding:3px 0}
+.bits span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bits b{font-weight:600;text-align:left;overflow-wrap:anywhere}
+.depth{display:flex;gap:2px;height:100%}
+.depth i{display:block;width:5px;height:18px;border-radius:2px}
+.funnel .lrow{grid-template-columns:7em minmax(0,1fr)}
+.track{position:relative;height:16px;background:var(--ptint);border-radius:3px}
+.track i{position:absolute;top:0;bottom:0;background:var(--pru);border-radius:3px;min-width:2px}
+.decide{border:1.5px solid var(--rule);border-radius:8px;padding:10px 14px;font-size:14.5px;margin:10px 0}
+.decide b{font-weight:600}
+</style>
+<section class="band sol" id="s3">
+ <div class="wrap">
+  <p class="kick"><span class="lv i">Intermediate</span> Solution 3 of 5</p>
+  <h2>Incremental: only the survivors, only the last token</h2>
+  <div class="intro"><div>
+  <p>Typing a character can only shrink the result. Extending a token makes it harder to match, and a new token adds one more condition. So the next answer lies inside the previous one: start from the survivors, not from all N devices.</p>
+  <p>Only the last token changed, and every survivor already passed the earlier ones. Better still, remember <em>where</em> the last token matched: a list of live positions (device, word start). When the token grows by one character, each live position needs exactly one check. A backspace pops a saved frame. A paste, or an edit in the middle, pops back to the longest shared prefix and replays from there.</p>
+  <p class="small muted">Compare normalized text. In Bangla, typing ে then া turns কে into কো under NFC, which does not extend কে, so the stack pops one frame and replays.</p>
+  </div>
+  <figure>
+   <svg viewBox="0 0 760 240" role="img" aria-label="Each keystroke result is nested inside the previous result" font-family="Literata, Georgia, serif" font-size="14" fill="none" stroke="none"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="4" y="4" width="752" height="232" rx="14" stroke="currentColor" stroke-width="1.5"/><text x="20" y="30" font-size="14" text-anchor="start" font-weight="600" fill="currentColor" font-family="JetBrains Mono, monospace">after &quot;b&quot;</text><text x="740" y="30" font-size="14" text-anchor="end" font-weight="400" fill="currentColor">devices 1, 2, 3, 7, 8</text><rect x="38" y="50" width="684" height="176" rx="14" stroke="currentColor" stroke-width="1.5"/><text x="54" y="76" font-size="14" text-anchor="start" font-weight="600" fill="currentColor" font-family="JetBrains Mono, monospace">after &quot;be&quot; and &quot;bed&quot;</text><text x="706" y="76" font-size="14" text-anchor="end" font-weight="400" fill="currentColor">devices 2, 3, 8</text><rect x="72" y="96" width="616" height="120" rx="14" stroke="currentColor" stroke-width="1.5"/><text x="88" y="122" font-size="14" text-anchor="start" font-weight="600" fill="currentColor" font-family="JetBrains Mono, monospace">after &quot;bed l&quot;</text><text x="672" y="122" font-size="14" text-anchor="end" font-weight="400" fill="currentColor">devices 3, 8</text><rect x="106" y="142" width="548" height="64" rx="14" stroke="var(--acc)" stroke-width="2.5"/><text x="122" y="168" font-size="14" text-anchor="start" font-weight="600" fill="var(--acc)" font-family="JetBrains Mono, monospace">after &quot;bed la&quot;</text><text x="638" y="168" font-size="14" text-anchor="end" font-weight="400" fill="var(--acc)">devices 3</text></svg>
+   <figcaption>Typing “bed la”, one character at a time, on the 10-device example. Each result sits inside the previous one, so each step only re-checks the inner set.</figcaption>
+  </figure>
+  </div>
+  <div class="sim" id="sim3">
+   <h3>Type and watch the live positions</h3>
+   <p class="hint">Type in the box, or use the buttons. Coloured cells are the live positions of the last token. Grey rows have dropped out and are never looked at again until you delete.</p>
+   <div class="fields">
+    <label class="field" for="s3q">Query<input type="text" id="s3q" value="bed l" autocomplete="off" spellcheck="false"></label>
+    <div class="keys" style="align-self:end;margin:0"><button type="button" id="s3next" class="pri">Type next letter</button><button type="button" id="s3back">Backspace</button><button type="button" id="s3clear">Clear</button></div>
+   </div>
+   <div class="split wide" style="margin-top:12px">
+    <div>
+     <div class="cmp" id="s3cmp"></div>
+     <div class="scroll"><div id="s3view"></div></div>
+    </div>
+    <div>
+     <div class="small muted" style="margin-bottom:6px">Saved frames, newest on top: query, survivors, live positions</div>
+     <div class="stackv" id="s3stack"></div>
+    </div>
+   </div>
+  </div>
+  <div class="split wide">
+   <div class="code"><div class="codebar"><span>Swift · Solution 3</span><button type="button" class="copy" data-copy="c3">Copy</button></div><pre id="c3"><code>final class IncrementalSearch {
+    private struct Frame {
+        var result: [Int32]                                // devices matching the query so far
+        var live: [(device: Int32, start: Int32)] = []     // where the last token still matches
+        var tokenLength = 0                                // 0 right after a separator
+    }
+    private let ids: [Int], index: [DeviceIndex]
+    private var typed: Units = []          // normalized query of the previous call
+    private var stack: [Frame]             // stack[n] describes typed[..&lt;n]
+
+    init(devices: [Device], aliases: [DeviceType: [String]]) {
+        ids = devices.map(\.id)
+        index = devices.map { DeviceIndex($0, aliases) }
+        stack = [Frame(result: Array(0..&lt;Int32(devices.count)))]
+    }
+
+    func search(_ query: String) -&gt; [Int] {
+        let q = normalize(query).unicodeScalars.map(\.value)
+        var common = 0                     // shared prefix with the previous query
+        while common &lt; min(q.count, typed.count) &amp;&amp; q[common] == typed[common] { common += 1 }
+        stack.removeLast(stack.count - 1 - common)     // backspace, paste, NFC change: pop
+        typed = q
+        for u in q[common...] { stack.append(step(stack[stack.count - 1], u)) }
+        return stack[stack.count - 1].result.map { ids[Int($0)] }
+    }
+
+    private func step(_ f: Frame, _ u: UInt32) -&gt; Frame {
+        guard Unicode.Scalar(u)?.isWordCharacter == true else {
+            return Frame(result: f.result)             // separator: token ends, nothing filtered
+        }
+        var next = Frame(result: [], tokenLength: f.tokenLength + 1)
+        if f.tokenLength == 0 {
+            // First character of a new token: every word start of every survivor.
+            for d in f.result {
+                let x = index[Int(d)]
+                var hit = false
+                for p in x.starts where x.units[Int(p)] == u {
+                    next.live.append((d, p))
+                    hit = true
+                }
+                if hit { next.result.append(d) }
+            }
+        } else {
+            // The token grows: one check per live position.
+            for (d, p) in f.live where index[Int(d)].units[Int(p) + f.tokenLength] == u {
+                next.live.append((d, p))
+                if next.result.last != d { next.result.append(d) }
+            }
+        }
+        return next
+    }
+}</code></pre></div>
+   <div class="cx">
+    <h3>Complexity</h3>
+    <p class="big">318</p>
+    <p class="small muted">character checks per keystroke at 500 devices, 10.5× fewer than Solution 2</p>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>Keystroke</th><th>Cost</th></tr></thead>
+     <tbody>
+      <tr><td>Letter that extends a token</td><td><b>O(live)</b>: one check per live position, and live only shrinks</td></tr>
+      <tr><td>First letter of a new token</td><td>O(word starts of the R survivors) ≤ O(P)</td></tr>
+      <tr><td>Space or punctuation</td><td>O(1)</td></tr>
+      <tr><td>Backspace</td><td>O(1): pop a frame</td></tr>
+      <tr><td>Paste or edit in the middle</td><td>Replay k steps, where k counts the characters after the first difference</td></tr>
+      <tr><td>Memory</td><td>O(N · L) index, plus a frame per typed character holding its survivors and live positions: O(q · P) in the worst case</td></tr>
+     </tbody>
+    </table></div>
+    <p class="gain"><b>Better than Solution 2:</b> a keystroke no longer costs N · m · W. It touches one token and only the survivors, and extending a token is one check per live position. <b>The trade:</b> memory for the frames. <b>Still weak:</b> the first letter of every new token scans every survivor's word starts, which is all P of them when the query is empty. It still visits devices one by one.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sol" id="s4">
+ <div class="wrap">
+  <p class="kick"><span class="lv e">Expert</span> Solution 4 of 5</p>
+  <h2>Word-start suffix array: sort once, binary-search every token</h2>
+  <div class="intro"><div>
+  <p>Solutions 1–3 all walk device by device. Flip the problem around. Make one list of every word start in the home (P rows). Each row holds the glued text from that word start to the end of its text. Sort the list alphabetically.</p>
+  <p>Now every row that begins with a token sits in one contiguous block, like all the “bed…” words in a dictionary. Two binary searches find that block in O(|t| · log P). The devices in the block go into a bitset of N bits: for 500 devices that is 8 machine words. AND the bitsets of all tokens, and the set bits are the answer, already in input order. It is the same trick a database uses to answer <code>LIKE 'bed%'</code> from a sorted index.</p>
+  </div>
+  <figure>
+   <svg viewBox="0 0 760 280" role="img" aria-label="Rows for bed give devices 2, 3, 8; rows for lamp give 1, 3, 7; AND leaves device 3" font-family="Literata, Georgia, serif" font-size="14" fill="none" stroke="none"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><text x="0" y="20" font-size="13" text-anchor="start" font-weight="400" fill="var(--mut)">rows starting with “bed”</text><rect x="0" y="30" width="262" height="22" rx="3" stroke="var(--t1)" stroke-width="1.5"/><text x="10" y="45" font-size="12" text-anchor="start" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">3</text><text x="42" y="45" font-size="13" text-anchor="start" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">bedroom</text><text x="250" y="45" font-size="12" text-anchor="end" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">#2</text><rect x="0" y="54" width="262" height="22" rx="3" stroke="var(--t1)" stroke-width="1.5"/><text x="10" y="69" font-size="12" text-anchor="start" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">4</text><text x="42" y="69" font-size="13" text-anchor="start" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">bedroom</text><text x="250" y="69" font-size="12" text-anchor="end" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">#3</text><rect x="0" y="78" width="262" height="22" rx="3" stroke="var(--t1)" stroke-width="1.5"/><text x="10" y="93" font-size="12" text-anchor="start" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">5</text><text x="42" y="93" font-size="13" text-anchor="start" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">bedroom</text><text x="250" y="93" font-size="12" text-anchor="end" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">#8</text><rect x="0" y="102" width="262" height="22" rx="3" stroke="var(--t1)" stroke-width="1.5"/><text x="10" y="117" font-size="12" text-anchor="start" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">6</text><text x="42" y="117" font-size="13" text-anchor="start" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">bedsidelamp</text><text x="250" y="117" font-size="12" text-anchor="end" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">#3</text><line x1="272" y1="78" x2="352" y2="78" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)"/><rect x="360" y="64" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="377.5" y="83" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">1</text><rect x="399" y="64" width="35" height="28" rx="4" fill="currentColor"/><text x="416.5" y="83" font-size="13" text-anchor="middle" font-weight="600" fill="var(--bg)" font-family="JetBrains Mono, monospace">2</text><rect x="438" y="64" width="35" height="28" rx="4" fill="currentColor"/><text x="455.5" y="83" font-size="13" text-anchor="middle" font-weight="600" fill="var(--bg)" font-family="JetBrains Mono, monospace">3</text><rect x="477" y="64" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="494.5" y="83" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">4</text><rect x="516" y="64" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="533.5" y="83" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">5</text><rect x="555" y="64" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="572.5" y="83" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">6</text><rect x="594" y="64" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="611.5" y="83" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">7</text><rect x="633" y="64" width="35" height="28" rx="4" fill="currentColor"/><text x="650.5" y="83" font-size="13" text-anchor="middle" font-weight="600" fill="var(--bg)" font-family="JetBrains Mono, monospace">8</text><rect x="672" y="64" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="689.5" y="83" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">9</text><rect x="711" y="64" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="728.5" y="83" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">10</text><text x="0" y="150" font-size="13" text-anchor="start" font-weight="400" fill="var(--mut)">rows starting with “lamp”</text><rect x="0" y="160" width="262" height="22" rx="3" stroke="var(--t2)" stroke-width="1.5"/><text x="10" y="175" font-size="12" text-anchor="start" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">24</text><text x="42" y="175" font-size="13" text-anchor="start" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">lamp</text><text x="250" y="175" font-size="12" text-anchor="end" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">#1</text><rect x="0" y="184" width="262" height="22" rx="3" stroke="var(--t2)" stroke-width="1.5"/><text x="10" y="199" font-size="12" text-anchor="start" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">25</text><text x="42" y="199" font-size="13" text-anchor="start" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">lamp</text><text x="250" y="199" font-size="12" text-anchor="end" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">#3</text><rect x="0" y="208" width="262" height="22" rx="3" stroke="var(--t2)" stroke-width="1.5"/><text x="10" y="223" font-size="12" text-anchor="start" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">26</text><text x="42" y="223" font-size="13" text-anchor="start" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">lamp2</text><text x="250" y="223" font-size="12" text-anchor="end" font-weight="400" fill="currentColor" font-family="JetBrains Mono, monospace">#7</text><line x1="272" y1="196" x2="352" y2="196" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)"/><rect x="360" y="182" width="35" height="28" rx="4" fill="currentColor"/><text x="377.5" y="201" font-size="13" text-anchor="middle" font-weight="600" fill="var(--bg)" font-family="JetBrains Mono, monospace">1</text><rect x="399" y="182" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="416.5" y="201" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">2</text><rect x="438" y="182" width="35" height="28" rx="4" fill="currentColor"/><text x="455.5" y="201" font-size="13" text-anchor="middle" font-weight="600" fill="var(--bg)" font-family="JetBrains Mono, monospace">3</text><rect x="477" y="182" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="494.5" y="201" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">4</text><rect x="516" y="182" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="533.5" y="201" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">5</text><rect x="555" y="182" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="572.5" y="201" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">6</text><rect x="594" y="182" width="35" height="28" rx="4" fill="currentColor"/><text x="611.5" y="201" font-size="13" text-anchor="middle" font-weight="600" fill="var(--bg)" font-family="JetBrains Mono, monospace">7</text><rect x="633" y="182" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="650.5" y="201" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">8</text><rect x="672" y="182" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="689.5" y="201" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">9</text><rect x="711" y="182" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="728.5" y="201" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">10</text><text x="360" y="232" font-size="13" text-anchor="start" font-weight="600" fill="currentColor">AND</text><rect x="360" y="240" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="377.5" y="259" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">1</text><rect x="399" y="240" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="416.5" y="259" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">2</text><rect x="438" y="240" width="35" height="28" rx="4" fill="var(--acc)"/><text x="455.5" y="259" font-size="13" text-anchor="middle" font-weight="600" fill="var(--bg)" font-family="JetBrains Mono, monospace">3</text><rect x="477" y="240" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="494.5" y="259" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">4</text><rect x="516" y="240" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="533.5" y="259" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">5</text><rect x="555" y="240" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="572.5" y="259" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">6</text><rect x="594" y="240" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="611.5" y="259" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">7</text><rect x="633" y="240" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="650.5" y="259" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">8</text><rect x="672" y="240" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="689.5" y="259" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">9</text><rect x="711" y="240" width="35" height="28" rx="4" stroke="var(--rule)" stroke-width="1.5"/><text x="728.5" y="259" font-size="13" text-anchor="middle" font-weight="400" fill="var(--mut)" font-family="JetBrains Mono, monospace">10</text></svg>
+   <figcaption>“bed lamp” on the example: each token's block becomes a bitset, and the AND leaves device 3.</figcaption>
+  </figure>
+  </div>
+  <div class="sim" id="sim4">
+   <h3>Binary search in the sorted word starts</h3>
+   <p class="hint">All 58 word starts of the example home, sorted. The blue outline is the row being compared; the red edge marks the current lower bound. After both searches, the block's devices fill a bitset.</p>
+   <label class="field" for="s4q" style="max-width:420px">Query<input type="text" id="s4q" value="bed lamp" autocomplete="off" spellcheck="false"></label>
+   <div class="ctl" id="s4ctl"></div>
+   <div class="split">
+    <div class="satbox" id="s4box"><table class="sat" id="s4tab"></table></div>
+    <div>
+     <div class="small muted" id="s4where">Press Step or Play.</div>
+     <div class="counters">
+      <div class="counter"><b id="s4ops">0</b><span>character checks</span></div>
+      <div class="counter"><b id="s4probe">0</b><span>rows probed</span></div>
+     </div>
+     <div id="s4bits"></div>
+    </div>
+   </div>
+  </div>
+  <div class="split wide">
+   <div class="code"><div class="codebar"><span>Swift · Solution 4</span><button type="button" class="copy" data-copy="c4">Copy</button></div><pre id="c4"><code>final class SuffixArraySearch {
+    let ids: [Int], index: [DeviceIndex]
+    let rowDevice: [Int32], rowStart: [Int32]      // every word start, sorted by its joined text
+    let words64: Int                               // bitset length in 64-bit words
+
+    init(devices: [Device], aliases: [DeviceType: [String]]) {
+        let idx = devices.map { DeviceIndex($0, aliases) }
+        var rows: [(Int32, Int32)] = []
+        for (d, x) in idx.enumerated() {
+            for p in x.starts { rows.append((Int32(d), p)) }
+        }
+        rows.sort { a, b in                         // compare two suffixes up to their SEP
+            let s = idx[Int(a.0)].units, t = idx[Int(b.0)].units
+            var i = Int(a.1), j = Int(b.1)
+            while s[i] == t[j] &amp;&amp; s[i] != SEP { i += 1; j += 1 }
+            return s[i] &lt; t[j]
+        }
+        ids = devices.map(\.id)
+        index = idx
+        rowDevice = rows.map(\.0)
+        rowStart = rows.map(\.1)
+        words64 = (devices.count + 63) / 64
+    }
+
+    /// Rows whose suffix begins with t form one block: two binary searches find it.
+    func rows(startingWith t: Units) -&gt; Range&lt;Int&gt; {
+        func compare(_ r: Int) -&gt; Int {            // &lt; 0, 0 (t is a prefix), &gt; 0
+            let s = index[Int(rowDevice[r])].units, p = Int(rowStart[r])
+            for k in t.indices where s[p + k] != t[k] { return s[p + k] &lt; t[k] ? -1 : 1 }
+            return 0
+        }
+        var lo = 0, hi = rowDevice.count
+        while lo &lt; hi { let m = (lo + hi) / 2; if compare(m) &lt; 0 { lo = m + 1 } else { hi = m } }
+        let first = lo
+        hi = rowDevice.count
+        while lo &lt; hi { let m = (lo + hi) / 2; if compare(m) &lt;= 0 { lo = m + 1 } else { hi = m } }
+        return first..&lt;lo
+    }
+
+    func search(_ query: String) -&gt; [Int] {
+        let toks = tokens(query)
+        guard !toks.isEmpty else { return ids }
+        var acc = [UInt64](repeating: ~0, count: words64)
+        for r in toks.map(rows(startingWith:)).sorted(by: { $0.count &lt; $1.count }) {
+            var m = [UInt64](repeating: 0, count: words64)
+            for row in r {
+                let d = Int(rowDevice[row])
+                m[d &gt;&gt; 6] |= 1 &lt;&lt; UInt64(d &amp; 63)
+            }
+            for i in 0..&lt;words64 { acc[i] &amp;= m[i] }   // AND: every token must match
+        }
+        return setBits(acc).map { ids[$0] }
+    }
+}
+
+/// Indices of set bits, ascending (input order).
+func setBits(_ mask: [UInt64]) -&gt; [Int] {
+    var out: [Int] = []
+    for (w, word) in mask.enumerated() {
+        var x = word
+        while x != 0 {
+            out.append(w * 64 + x.trailingZeroBitCount)
+            x &amp;= x - 1
+        }
+    }
+    return out
+}</code></pre></div>
+   <div class="cx">
+    <h3>Complexity</h3>
+    <p class="big">240</p>
+    <p class="small muted">character checks per keystroke at 500 devices; 16,342 against Solution 3's 31,068 at 50,000 devices</p>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>Part</th><th>Cost</th></tr></thead>
+     <tbody>
+      <tr><td>Build</td><td>Sort P rows: O(P log P) comparisons, each up to L characters</td></tr>
+      <tr><td>Memory</td><td>O(N · L) text plus two integers per row: O(P). No frames.</td></tr>
+      <tr><td>Each query</td><td><b>O(Σ (|t| · log P + occ(t)) + m · N / w)</b>: two binary searches per token, one pass over its block, and m bitset ANDs of N / w words</td></tr>
+      <tr><td>Backspace, paste, edit</td><td>Same as typing: nothing to replay</td></tr>
+     </tbody>
+    </table></div>
+    <p class="gain"><b>Better than Solution 3:</b> devices that don't contain the token are never touched. The cost depends on log P and on how often the token occurs, not on N · W. It keeps no history, so paste and mid-query edits are as cheap as typing, and memory drops from O(q · P) frames to O(P). <b>Still weak:</b> every keystroke redoes every token from scratch, comparing up to |t| characters at each probe.</p>
+    <p class="small muted" style="margin-top:12px">Tip: type aliases repeat on every device of a type. Index them once per type (10 types) and OR in that type's devices to cut P.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band sol" id="s5">
+ <div class="wrap">
+  <p class="kick"><span class="lv g">Grandmaster</span> Solution 5 of 5</p>
+  <h2>Suffix-array cursor: one character, one narrowing</h2>
+  <div class="intro">
+  <p>Combine the last two ideas. Inside the block for <code>be</code>, every row already starts with “be”. Typing <code>d</code> keeps only the rows whose third character is “d”, and those form a sub-block. So two binary searches that compare a <em>single</em> character narrow the block: O(log occ). As in Solution 3, keep a stack of frames, but each frame is now two integers (the block) plus the survivors.</p>
+  <p>Then decide which survivors own a row in the new block. There are two ways, and the cheaper one depends on the moment. Early in a word the block is large and there are many survivors, so scan the block once and test each row's device against the survivors' bitset: O(occ + N / w). Later the survivors are few, so for each survivor binary-search its own sorted row numbers: O(R · log W). Picking the minimum every keystroke is called adaptive intersection.</p>
+  </div>
+  <div class="sim" id="sim5">
+   <h3>Type and watch the block narrow</h3>
+   <p class="hint">Rows inside the current block are shaded; the red letters are the shared prefix and the underlined letter is the one compared on the last keystroke. The bars show each saved frame's block inside the 58 rows.</p>
+   <div class="fields">
+    <label class="field" for="s5q">Query<input type="text" id="s5q" value="bed la" autocomplete="off" spellcheck="false"></label>
+    <div class="keys" style="align-self:end;margin:0"><button type="button" id="s5next" class="pri">Type next letter</button><button type="button" id="s5back">Backspace</button><button type="button" id="s5clear">Clear</button></div>
+   </div>
+   <div class="split" style="margin-top:12px">
+    <div class="satbox" id="s5box"><table class="sat" id="s5tab"></table></div>
+    <div>
+     <div class="decide" id="s5decide"></div>
+     <div class="cmp" id="s5cmp"></div>
+     <div class="small muted" style="margin:10px 0 6px">Frames, newest on top: each block within the 58 rows</div>
+     <div class="funnel" id="s5funnel"></div>
+    </div>
+   </div>
+  </div>
+  <div class="split wide">
+   <div class="code"><div class="codebar"><span>Swift · Solution 5</span><button type="button" class="copy" data-copy="c5">Copy</button></div><pre id="c5"><code>final class CursorSearch {
+    private struct Frame {
+        var rows: Range&lt;Int&gt;               // suffix-array block of the current token
+        var tokenLength = 0
+        var result: [Int32]                // matching devices, ascending
+        var mask: [UInt64]                 // the same set as a bitset
+    }
+    private let sa: SuffixArraySearch
+    private let rank: [[Int32]]            // rank[d]: the rows of device d, ascending
+    private var typed: Units = []
+    private var stack: [Frame]
+
+    init(devices: [Device], aliases: [DeviceType: [String]]) {
+        sa = SuffixArraySearch(devices: devices, aliases: aliases)
+        var r = [[Int32]](repeating: [], count: devices.count)
+        for row in sa.rowDevice.indices { r[Int(sa.rowDevice[row])].append(Int32(row)) }
+        rank = r
+        var all = [UInt64](repeating: 0, count: sa.words64)
+        for d in devices.indices { all[d &gt;&gt; 6] |= 1 &lt;&lt; UInt64(d &amp; 63) }
+        stack = [Frame(rows: sa.rowDevice.indices,
+                       result: Array(0..&lt;Int32(devices.count)), mask: all)]
+    }
+
+    func search(_ query: String) -&gt; [Int] {            // same stack discipline as Solution 3
+        let q = normalize(query).unicodeScalars.map(\.value)
+        var common = 0
+        while common &lt; min(q.count, typed.count) &amp;&amp; q[common] == typed[common] { common += 1 }
+        stack.removeLast(stack.count - 1 - common)
+        typed = q
+        for u in q[common...] { stack.append(step(stack[stack.count - 1], u)) }
+        return stack[stack.count - 1].result.map { sa.ids[Int($0)] }
+    }
+
+    /// Unit k of the suffix in row r (SEP once its text ends).
+    private func unit(_ r: Int, _ k: Int) -&gt; UInt32 {
+        sa.index[Int(sa.rowDevice[r])].units[Int(sa.rowStart[r]) + k]
+    }
+
+    private func step(_ f: Frame, _ u: UInt32) -&gt; Frame {
+        let all = sa.rowDevice.indices
+        guard Unicode.Scalar(u)?.isWordCharacter == true else {
+            return Frame(rows: all, result: f.result, mask: f.mask)
+        }
+        let k = f.tokenLength
+        let block = k == 0 ? all : f.rows
+        // 1. Narrow: rows in the block already agree on units 0..&lt;k, so compare unit k only.
+        var a = block.lowerBound, b = block.upperBound
+        while a &lt; b { let m = (a + b) / 2; if unit(m, k) &lt; u { a = m + 1 } else { b = m } }
+        let lo = a
+        b = block.upperBound
+        while a &lt; b { let m = (a + b) / 2; if unit(m, k) &lt;= u { a = m + 1 } else { b = m } }
+        let hi = a
+        // 2. Keep the survivors that own a row in lo..&lt;hi, by the cheaper of two ways.
+        var next = Frame(rows: lo..&lt;hi, tokenLength: k + 1, result: [],
+                         mask: [UInt64](repeating: 0, count: sa.words64))
+        if hi - lo + sa.words64 &lt;= f.result.count * 4 {    // 4 ≈ log2(word starts per device)
+            for row in lo..&lt;hi {                            // scan the block
+                let d = Int(sa.rowDevice[row]), bit: UInt64 = 1 &lt;&lt; UInt64(d &amp; 63)
+                if f.mask[d &gt;&gt; 6] &amp; bit != 0 { next.mask[d &gt;&gt; 6] |= bit }
+            }
+            next.result = setBits(next.mask).map { Int32($0) }
+        } else {
+            for d in f.result {                             // probe each survivor's rows
+                let r = rank[Int(d)]
+                var x = 0, y = r.count
+                while x &lt; y { let m = (x + y) / 2; if Int(r[m]) &lt; lo { x = m + 1 } else { y = m } }
+                if x &lt; r.count &amp;&amp; Int(r[x]) &lt; hi {
+                    next.result.append(d)
+                    next.mask[Int(d) &gt;&gt; 6] |= 1 &lt;&lt; UInt64(Int(d) &amp; 63)
+                }
+            }
+        }
+        return next
+    }
+}</code></pre></div>
+   <div class="cx">
+    <h3>Complexity</h3>
+    <p class="big" id="cx5big">104</p>
+    <p class="small muted" id="cx5sub">character checks per keystroke at 500 devices, 2.3× fewer than Solution 4</p>
+    <div class="scroll"><table class="stack">
+     <thead><tr><th>Keystroke</th><th>Cost</th></tr></thead>
+     <tbody>
+      <tr><td>Letter</td><td><b>O(log occ + min(occ + N / w, R · log W) + |out|)</b>: narrow with one-character comparisons, then the cheaper intersection</td></tr>
+      <tr><td>Space or punctuation</td><td>O(1): the block resets to all rows, survivors stay</td></tr>
+      <tr><td>Backspace</td><td>O(1): pop a frame</td></tr>
+      <tr><td>Build</td><td>Solution 4's sort, plus each device's sorted row list: O(P)</td></tr>
+      <tr><td>Memory</td><td>O(N · L + P), plus per typed character two integers and the survivors: O(q · N) at worst</td></tr>
+     </tbody>
+    </table></div>
+    <p class="gain"><b>Better than Solution 4:</b> each keystroke handles one token instead of m, and each probe compares one character instead of |t|. <b>Better than Solution 3:</b> a new token's first letter costs a binary search instead of a pass over every survivor, and each frame stores survivors instead of live positions, so frame memory falls from O(q · P) to O(q · N), W times less.</p>
+   </div>
+  </div>
+  <h3 style="margin-top:28px">Going further</h3>
+  <ul style="max-width:80ch">
+   <li><b>Heavy blocks.</b> One-letter blocks are the expensive ones. Precompute a bitset for every one- and two-letter prefix (a few hundred bitsets of N bits), and a keystroke never scans more than N / w words for them.</li>
+   <li><b>Output floor.</b> Listing the answer costs at least |out| per keystroke, so no method beats that. Solution 5 adds only the logarithmic narrowing and the smaller of occ and R · log W.</li>
+   <li><b>Less memory.</b> Store row offsets as 16-bit integers (texts are under 65,536 characters), index type aliases once per type, and keep frames as differences from the frame below.</li>
+  </ul>
+ </div>
+</section>
+
+<style>
+.race{background:var(--ink);color:var(--bg)}
+.race a{color:inherit}
+.race .wrap>p{color:inherit}
+.race select,.race button{border-color:var(--bg);background:var(--ink);color:var(--bg)}
+.race button.pri{background:var(--bg);color:var(--ink)}
+.race th{border-bottom-color:var(--bg)}.race td,.race th{border-bottom-color:color-mix(in srgb,var(--bg) 25%,transparent)}
+.race .muted{color:color-mix(in srgb,var(--bg) 70%,var(--ink))}
+.chart{margin:18px 0 8px;position:relative}
+.chart .lrow{grid-template-columns:12em minmax(0,1fr);font-size:15px;margin:9px 0}
+.chart .lbar i{height:20px;background:var(--bg);width:calc(var(--p) * .82%)}
+.chart .lbar span{font-size:14px}
+.axis{display:grid;grid-template-columns:12em minmax(0,1fr);gap:8px;font-family:"JetBrains Mono",monospace;font-size:12px}
+.axis div{position:relative;height:18px;border-top:1px solid color-mix(in srgb,var(--bg) 35%,transparent)}
+.axis span{position:absolute;transform:translateX(-50%);top:2px}
+.tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);font-size:13.5px;padding:6px 10px;border-radius:6px;display:none;z-index:3;max-width:260px}
+.prog{font-size:14px;min-height:1.5em}
+.pass{color:var(--good);font-weight:600}.fail{color:var(--acc);font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
+#ttab td,#ttab th{font-size:13.5px;padding:5px 8px;white-space:nowrap}
+#ttab td.q{font-family:"JetBrains Mono",monospace}
+.num{font-variant-numeric:tabular-nums}
+.verdict{font-size:clamp(24px,3vw,34px);font-weight:600;margin:6px 0 12px}
+</style>
+<section class="band race" id="race">
+ <div class="wrap">
+  <p class="kick muted"><span class="lv g" style="color:inherit">Grandmaster</span> The race</p>
+  <h2>Grow the home and the gaps widen</h2>
+  <p>All five solutions run in your browser on a generated home, through the same 51-keystroke session: typing “bed lamp” and backspacing, “living room cei”, “philips desk” and “kitchen plug”. The counts are character checks, the unit used in every complexity box; the times depend on your device.</p>
+  <div class="ctl">
+   <label for="rN">Devices
+    <select id="rN" style="width:auto"><option value="500">500</option><option value="2000">2,000</option><option value="5000" selected>5,000</option><option value="20000">20,000</option><option value="50000">50,000</option></select>
+   </label>
+   <button type="button" class="pri" id="rRun">Run the race</button>
+   <span class="prog muted" id="rProg"></span>
+  </div>
+  <div class="chart" id="rChart" aria-label="Character checks per keystroke by solution, log scale"></div>
+  <div class="axis" id="rAxis"></div>
+  <p class="small muted" style="margin-top:4px">Character checks per keystroke, log scale. Solution 1 sits out above 5,000 devices, where one session takes seconds.</p>
+  <div class="scroll" style="margin-top:18px"><table class="stack" id="rTab">
+   <thead><tr><th>Solution</th><th>Checks per keystroke</th><th>vs previous</th><th>ms per keystroke</th><th>Build ms</th></tr></thead>
+   <tbody></tbody>
+  </table></div>
+ </div>
+</section>
+
+<section class="band" id="tests">
+ <div class="wrap">
+  <p class="kick">Proof</p>
+  <h2>All five agree on every defined case</h2>
+  <p>The 38 cases from the problem statement, plus the keystroke table, run against all five solutions when this page loads. The random check types, deletes, pastes and edits in the middle, and compares every answer with Solution 1.</p>
+  <p class="verdict" id="tVerdict">Running…</p>
+  <div class="ctl"><button type="button" class="pri" id="tFuzz">Run 1,000 random typing sessions</button><span class="prog muted" id="tFuzzOut"></span></div>
+  <div class="scroll"><table id="ttab"><thead><tr><th>Query</th><th>Expected</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody></tbody></table></div>
+ </div>
+</section>
+
+<section class="band sol" id="ship">
+ <div class="wrap">
+  <p class="kick">For a 500-device app</p>
+  <h2>Ship Solution 2 or 3; keep 5 for big catalogues</h2>
+  <div class="scroll"><table class="stack">
+   <thead><tr><th>Solution</th><th>Per keystroke</th><th>Backspace</th><th>Memory</th><th>Use it when</th></tr></thead>
+   <tbody>
+    <tr><td>1 Brute force</td><td>O(N · m · W · L)</td><td>Same as typing</td><td>O(L)</td><td>As a test oracle only</td></tr>
+    <tr><td>2 Precomputed</td><td>O(N · m · W · c)</td><td>Same as typing</td><td>O(N · L)</td><td>Up to a few thousand devices; least code</td></tr>
+    <tr><td>3 Incremental</td><td>O(live), or O(survivors' word starts) for a new token</td><td>O(1)</td><td>O(N · L + q · P)</td><td>You want typing to cost almost nothing on old phones</td></tr>
+    <tr><td>4 Suffix array</td><td>O(Σ(|t| log P + occ) + m · N / w)</td><td>Same as typing</td><td>O(N · L + P)</td><td>Tens of thousands of items, frequent pastes and edits</td></tr>
+    <tr><td>5 Cursor</td><td>O(log occ + min(occ + N / w, R log W))</td><td>O(1)</td><td>O(N · L + P + q · N)</td><td>Large catalogues with instant typing</td></tr>
+   </tbody>
+  </table></div>
+  <p style="margin-top:18px">At 500 devices every solution from 2 onward answers well inside a 16 ms frame, so the choice is about code you want to own. Solution 2 is about 40 lines. Solution 3 adds the frame stack and makes typing nearly free. Build the index once when the device list loads, rebuild it when a device is added or renamed, and hand the matches to your on-device re-ranking step.</p>
+  <p class="small muted">Example devices and the generated homes are sample data. The Swift listings mirror the JavaScript that runs on this page.</p>
+ </div>
+</section>
+
+<script>
+{
+// Device search: five solutions. Shared by the editorial page and the Node tests.
+// Every search(q, ops) returns device ids in input order and adds its
+// character-level work to ops.n so the page can compare the algorithms.
+
+const WORD_RE = /[\p{L}\p{M}\p{N}]/u;
+const SEP = '\u001f';            // never typed, never a word character
+const SEP_CODE = 0x1f;
+
+function norm(s) { return s.toLowerCase().normalize('NFC'); }
+
+function wordsOf(s) {
+  const out = []; let cur = '';
+  for (const ch of norm(s)) {
+    if (WORD_RE.test(ch)) cur += ch;
+    else if (cur) { out.push(cur); cur = ''; }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+function tokensOf(q) { return [...new Set(wordsOf(q))]; }
+
+function textsOf(d, aliases) {
+  const t = [{ kind: 'name', text: d.name }];
+  if (d.room) t.push({ kind: 'room', text: d.room });
+  for (const a of aliases[d.type]) t.push({ kind: 'type', text: a });
+  return t;
+}
+
+// Index of one device: its texts' words joined without separators,
+// texts separated by SEP, plus the offset of every word start.
+function buildIndex(d, aliases) {
+  let s = '';
+  const starts = [], startText = [], startWord = [], texts = [];
+  textsOf(d, aliases).forEach((t, ti) => {
+    if (ti) s += SEP;
+    const ws = wordsOf(t.text);
+    texts.push({ kind: t.kind, raw: t.text, words: ws, from: s.length });
+    ws.forEach((w, wi) => { starts.push(s.length); startText.push(ti); startWord.push(wi); s += w; });
+  });
+  s += SEP;
+  return { s, starts, startText, startWord, texts };
+}
+
+// Characters of t that match s from position p (stops at the first mismatch).
+function prefixLen(s, p, t) {
+  let k = 0;
+  while (k < t.length && s.charCodeAt(p + k) === t.charCodeAt(k)) k++;
+  return k;
+}
+
+// Set bits of a bitset, ascending, as a list (costs W words + one step per bit).
+function bitsToList(mask, ops) {
+  const out = [];
+  for (let w = 0; w < mask.length; w++) {
+    let x = mask[w];
+    ops.n++;
+    while (x) { const b = 31 - Math.clz32(x & -x); out.push(w * 32 + b); x &= x - 1; ops.n++; }
+  }
+  return out;
+}
+
+// ---------- Solution 1: brute force, straight from the rules ----------
+class BruteForce {
+  constructor(devs, aliases) { this.devs = devs; this.aliases = aliases; }
+  search(q, ops = { n: 0 }) {
+    const toks = tokensOf(q), out = [];
+    for (const d of this.devs) {
+      let all = true;
+      for (const t of toks) {
+        let found = false;
+        for (const { text } of textsOf(d, this.aliases)) {
+          ops.n += text.length;                 // normalize + split again, every time
+          const ws = wordsOf(text);
+          for (let i = 0; i < ws.length && !found; i++) {
+            const joined = ws.slice(i).join(''); // build w_i w_i+1 ... w_k
+            ops.n += joined.length;
+            const k = prefixLen(joined, 0, t);
+            ops.n += Math.min(k + 1, t.length);
+            if (k === t.length) found = true;
+          }
+          if (found) break;
+        }
+        if (!found) { all = false; break; }
+      }
+      if (all) out.push(d.id);
+    }
+    return out;
+  }
+}
+
+// ---------- Solution 2: precomputed index strings ----------
+class Precomputed {
+  constructor(devs, aliases) { this.devs = devs; this.idx = devs.map(d => buildIndex(d, aliases)); }
+  search(q, ops = { n: 0 }) {
+    const toks = tokensOf(q), out = [];
+    for (let i = 0; i < this.devs.length; i++) {
+      const { s, starts } = this.idx[i];
+      let ok = true;
+      for (const t of toks) {
+        let f = false;
+        for (const p of starts) {
+          const k = prefixLen(s, p, t);
+          ops.n += k < t.length ? k + 1 : k;
+          if (k === t.length) { f = true; break; }
+        }
+        if (!f) { ok = false; break; }
+      }
+      if (ok) out.push(this.devs[i].id);
+    }
+    return out;
+  }
+}
+
+// ---------- Solution 3: incremental, live match positions + snapshot stack ----------
+class Incremental {
+  constructor(devs, aliases) {
+    this.devs = devs; this.idx = devs.map(d => buildIndex(d, aliases));
+    this.reset();
+  }
+  reset() {
+    const all = this.devs.map((_, i) => i);
+    this.stack = [{ qn: '', res: all, live: null, tokLen: 0 }];
+  }
+  search(q, ops = { n: 0 }) {
+    const qn = norm(q);
+    while (!qn.startsWith(this.stack[this.stack.length - 1].qn)) this.stack.pop();
+    let top = this.stack[this.stack.length - 1];
+    ops.n += 1;
+    for (const ch of qn.slice(top.qn.length)) {
+      top = this.step(top, ch, ops);
+      this.stack.push(top);
+    }
+    return top.res.map(i => this.devs[i].id);
+  }
+  step(f, ch, ops) {
+    const qn = f.qn + ch;
+    if (!WORD_RE.test(ch)) return { qn, res: f.res, live: null, tokLen: 0 };
+    const live = [], res = [];
+    if (f.tokLen === 0) {                      // first character of a new token
+      for (const di of f.res) {
+        const { s, starts } = this.idx[di];
+        let any = false;
+        for (const p of starts) { ops.n++; if (s.startsWith(ch, p)) { live.push(di, p); any = true; } }
+        if (any) res.push(di);
+      }
+    } else {                                   // the token grows by one character
+      let last = -1;
+      for (let i = 0; i < f.live.length; i += 2) {
+        const di = f.live[i], p = f.live[i + 1];
+        ops.n++;
+        if (this.idx[di].s.startsWith(ch, p + f.tokLen)) {
+          live.push(di, p);
+          if (di !== last) { res.push(di); last = di; }
+        }
+      }
+    }
+    return { qn, res, live, tokLen: f.tokLen + ch.length };
+  }
+}
+
+// ---------- Solution 4: word-start suffix array + bitsets ----------
+class SuffixArray {
+  constructor(devs, aliases) {
+    this.devs = devs; this.idx = devs.map(d => buildIndex(d, aliases));
+    const E = [];
+    this.idx.forEach((x, di) => x.starts.forEach(p => E.push([di, p])));
+    const cmp = (a, b) => {
+      const s1 = this.idx[a[0]].s, s2 = this.idx[b[0]].s;
+      for (let k = 0; ; k++) {
+        const x = s1.charCodeAt(a[1] + k), y = s2.charCodeAt(b[1] + k);
+        if (x !== y) return x - y;
+        if (x === SEP_CODE) return a[0] - b[0] || a[1] - b[1];
+      }
+    };
+    E.sort(cmp);
+    this.P = E.length;
+    this.sd = Int32Array.from(E, e => e[0]);
+    this.sp = Int32Array.from(E, e => e[1]);
+    this.W = Math.ceil(devs.length / 32);
+  }
+  // code unit k of suffix e (SEP_CODE once the text ends)
+  // (only called on suffixes that already match units 0..k-1, so none of those is SEP)
+  at(e, k) {
+    const c = this.idx[this.sd[e]].s.charCodeAt(this.sp[e] + k);
+    return c === SEP_CODE ? -1 : c;
+  }
+  // compare suffix e with token t on the first t.length units: <0, 0 (t is a prefix), >0
+  cmpTok(e, t, ops) {
+    const s = this.idx[this.sd[e]].s, p = this.sp[e];
+    for (let k = 0; k < t.length; k++) {
+      ops.n++;
+      const a = s.charCodeAt(p + k), b = t.charCodeAt(k);
+      if (a !== b) return a - b;               // SEP (0x1f) sorts before every character
+    }
+    return 0;
+  }
+  range(t, ops) {
+    let lo = 0, hi = this.P;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (this.cmpTok(m, t, ops) < 0) lo = m + 1; else hi = m; }
+    const L = lo; hi = this.P;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (this.cmpTok(m, t, ops) <= 0) lo = m + 1; else hi = m; }
+    return [L, lo];
+  }
+  search(q, ops = { n: 0 }) {
+    const toks = tokensOf(q);
+    if (!toks.length) return this.devs.map(d => d.id);
+    const ranges = toks.map(t => this.range(t, ops)).sort((a, b) => (a[1] - a[0]) - (b[1] - b[0]));
+    let acc = null;
+    for (const [lo, hi] of ranges) {
+      const m = new Uint32Array(this.W);
+      for (let e = lo; e < hi; e++) { ops.n++; const d = this.sd[e]; m[d >>> 5] |= 1 << (d & 31); }
+      if (!acc) acc = m;
+      else for (let i = 0; i < this.W; i++) { ops.n++; acc[i] &= m[i]; }
+      if (acc.every(x => x === 0)) return [];
+    }
+    return bitsToList(acc, ops).map(i => this.devs[i].id);
+  }
+}
+
+// ---------- Solution 5: incremental suffix-array cursor + adaptive intersection ----------
+class Cursor extends SuffixArray {
+  constructor(devs, aliases) {
+    super(devs, aliases);
+    // rank[d] = sorted positions in the suffix array of device d's word starts
+    this.rank = devs.map(() => []);
+    for (let e = 0; e < this.P; e++) this.rank[this.sd[e]].push(e);
+    this.rank = this.rank.map(r => Int32Array.from(r));
+    this.reset();
+  }
+  reset() {
+    const all = Int32Array.from(this.devs, (_, i) => i);
+    const mask = new Uint32Array(this.W);
+    for (let i = 0; i < this.devs.length; i++) mask[i >>> 5] |= 1 << (i & 31);
+    this.stack = [{ qn: '', lo: 0, hi: this.P, tokLen: 0, res: all, mask, how: '' }];
+  }
+  search(q, ops = { n: 0 }) {
+    const qn = norm(q);
+    while (!qn.startsWith(this.stack[this.stack.length - 1].qn)) this.stack.pop();
+    let top = this.stack[this.stack.length - 1];
+    ops.n += 1;
+    for (const ch of qn.slice(top.qn.length)) { top = this.step(top, ch, ops); this.stack.push(top); }
+    return Array.from(top.res, i => this.devs[i].id);
+  }
+  // narrow [lo,hi) to suffixes whose unit at offset k equals c; all of them already share units 0..k-1
+  narrow(lo, hi, k, c, ops) {
+    let a = lo, b = hi;
+    while (a < b) { const m = (a + b) >> 1; ops.n++; if (this.at(m, k) < c) a = m + 1; else b = m; }
+    const L = a; b = hi;
+    while (a < b) { const m = (a + b) >> 1; ops.n++; if (this.at(m, k) <= c) a = m + 1; else b = m; }
+    return [L, a];
+  }
+  step(f, ch, ops) {
+    const qn = f.qn + ch;
+    if (!WORD_RE.test(ch)) return { qn, lo: 0, hi: this.P, tokLen: 0, res: f.res, mask: f.mask, how: 'separator' };
+    let lo = f.tokLen ? f.lo : 0, hi = f.tokLen ? f.hi : this.P, k = f.tokLen;
+    for (let u = 0; u < ch.length; u++, k++) [lo, hi] = this.narrow(lo, hi, k, ch.charCodeAt(u), ops);
+    // candidates = previous result; matches = devices with a word start inside [lo,hi)
+    const cand = f.res, R = cand.length;
+    const costScan = hi - lo + this.W;
+    const costProbe = R * 4;                   // 4 ≈ log2(word starts per device)
+    let res, mask, how;
+    if (costScan <= costProbe) {
+      how = 'scan range';
+      mask = new Uint32Array(this.W);
+      const prev = f.mask;
+      for (let e = lo; e < hi; e++) {
+        ops.n++;
+        const d = this.sd[e];
+        if (prev[d >>> 5] >>> (d & 31) & 1) mask[d >>> 5] |= 1 << (d & 31);
+      }
+      res = Int32Array.from(bitsToList(mask, ops));
+    } else {
+      how = 'probe devices';
+      const out = [];
+      mask = new Uint32Array(this.W);
+      for (let i = 0; i < R; i++) {
+        const d = cand[i], r = this.rank[d];
+        let a = 0, b = r.length;
+        while (a < b) { const m = (a + b) >> 1; ops.n++; if (r[m] < lo) a = m + 1; else b = m; }
+        ops.n++;
+        if (a < r.length && r[a] < hi) { out.push(d); mask[d >>> 5] |= 1 << (d & 31); }
+      }
+      res = Int32Array.from(out);
+    }
+    return { qn, lo, hi, tokLen: k, res, mask, how };
+  }
+}
+
+const ALGOS = [
+  { key: 'brute', name: 'Brute force', Cls: BruteForce },
+  { key: 'pre', name: 'Precomputed index', Cls: Precomputed },
+  { key: 'inc', name: 'Incremental live positions', Cls: Incremental },
+  { key: 'sa', name: 'Word-start suffix array', Cls: SuffixArray },
+  { key: 'cur', name: 'Suffix-array cursor', Cls: Cursor },
+];
+
+if (false) module.exports = {
+  WORD_RE, SEP, norm, wordsOf, tokensOf, textsOf, buildIndex, prefixLen,
+  bitsToList, BruteForce, Precomputed, Incremental, SuffixArray, Cursor, ALGOS,
+};
+
+// Synthetic homes for the benchmark: deterministic, so every algorithm sees the same devices.
+const SYN = {
+  brands: ['Philips', 'Hue', 'Samsung', 'LG', 'Sony', 'Daikin', 'Xiaomi', 'Yeelight', 'Walton', 'Gree', 'Panasonic', 'Ikea', 'Tapo', 'Kasa', 'Aqara', 'Ring', 'Arlo', 'Nest', 'Bose', 'Sonos', 'Wipro', 'Havells', 'Midea', 'Haier'],
+  kinds: {
+    light: ['Lamp', 'Strip', 'Bulb', 'Panel', 'Spot', 'Downlight', 'Pendant', 'Ceiling Light', 'Desk Lamp', 'Floor Lamp'],
+    television: ['Frame', 'OLED', 'QLED', 'Smart TV', 'Bravia', 'Display'],
+    airConditioner: ['Split', 'Inverter AC', 'Window AC', 'Cooler'],
+    fan: ['Ceiling Fan', 'Table Fan', 'Tower Fan', 'Exhaust'],
+    plug: ['Plug', 'Smart Socket', 'Power Strip', 'Kettle Plug'],
+    lock: ['Front Door', 'Back Door', 'Gate Lock', 'Garage Door'],
+    camera: ['Doorbell', 'Porch Cam', 'Baby Monitor', 'Indoor Cam'],
+    speaker: ['Speaker', 'Soundbar', 'Echo', 'Mini'],
+    sensor: ['Motion Sensor', 'Door Sensor', 'Leak Sensor', 'Temp Sensor'],
+    fridge: ['Fridge', 'Freezer', 'Wine Cooler'],
+  },
+  rooms: ['Living Room', 'Bedroom', 'Master Bedroom', "Kids' Room", 'Kitchen', 'Dining', 'Guest Room', 'Study', 'Balcony', 'Garage', 'Hallway', 'Bathroom', 'Office', 'Rooftop', 'Store Room', 'Master Bed Room', 'বসার ঘর', 'রান্নাঘর', 'শোবার ঘর'],
+  script: ['b', 'be', 'bed', 'bed ', 'bed l', 'bed la', 'bed lam', 'bed lamp', 'bed lam', 'bed la', 'bed l', 'bed ',
+    'bed s', 'bed st', 'bed str', 'bed stri', 'bed strip', '', 'l', 'li', 'liv', 'livi', 'living', 'living ',
+    'living r', 'living ro', 'living roo', 'living room', 'living room ', 'living room c', 'living room ce',
+    'living room cei', '', 'p', 'ph', 'phi', 'phil', 'philips', 'philips ', 'philips d', 'philips de', 'philips desk',
+    '', 'k', 'ki', 'kit', 'kitchen', 'kitchen ', 'kitchen p', 'kitchen pl', 'kitchen plug'],
+};
+
+function mulberry32(a) {
+  return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+function makeHome(n, seed = 7) {
+  const r = mulberry32(seed), pick = a => a[Math.floor(r() * a.length)];
+  const types = Object.keys(SYN.kinds), out = [];
+  for (let i = 0; i < n; i++) {
+    const type = pick(types);
+    let name = pick(SYN.brands) + ' ' + pick(SYN.kinds[type]);
+    if (r() < 0.35) name += ' ' + (1 + Math.floor(r() * 9));
+    out.push({ id: i + 1, name, room: r() < 0.06 ? null : pick(SYN.rooms), type });
+  }
+  return out;
+}
+
+if (false) module.exports = { SYN, makeHome };
+
+// ---------- page ----------
+const AL = {
+  light: ['light', 'bulb'], television: ['television', 'tv'],
+  airConditioner: ['ac', 'air conditioner', 'aircon'], fan: ['fan'],
+  plug: ['plug', 'outlet', 'socket'], lock: ['lock', 'door lock'],
+  camera: ['camera', 'cam'], speaker: ['speaker'], sensor: ['sensor'],
+  fridge: ['fridge', 'refrigerator'],
+};
+const DV = [
+  [1, 'Ceiling Lamp', 'Living Room', 'light'], [2, 'Samsung Frame', 'Bedroom', 'television'],
+  [3, 'Bedside Lamp', 'Bedroom', 'light'], [4, 'Daikin Split', 'Living Room', 'airConditioner'],
+  [5, 'Ceiling Fan', 'Living Room', 'fan'], [6, "Mom's TV", 'TV Room', 'television'],
+  [7, 'Lamp2', "Kids' Room", 'light'], [8, 'Reading Light', 'Master Bed Room', 'light'],
+  [9, 'Front Door', null, 'lock'], [10, 'Table Fan', 'বসার ঘর', 'fan'],
+].map(([id, name, room, type]) => ({ id, name, room, type }));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const tc = c => 't' + (c % 4 + 1);
+const IX = DV.map(d => buildIndex(d, AL));
+const cellCh = ch => ch === SEP ? '␟' : ch;
+const later = fn => setTimeout(fn, 0);
+
+// ---------- hero ----------
+function hitsFor(x, toks) {
+  return toks.map((t, c) => {
+    for (let j = 0; j < x.starts.length; j++) if (x.s.startsWith(t, x.starts[j])) return { ti: x.startText[j], wi: x.startWord[j], len: t.length, c };
+    return null;
+  });
+}
+function wordsHTML(words, hits) {
+  const col = words.map(w => new Array(w.length).fill(-1));
+  for (const h of hits) {
+    let left = h.len;
+    for (let w = h.wi; w < words.length && left > 0; w++) {
+      const n = Math.min(left, words[w].length);
+      for (let k = 0; k < n; k++) col[w][k] = h.c;
+      left -= n;
+    }
+  }
+  return words.map((w, wi) => {
+    let out = '', cur = -1, buf = '';
+    const flush = () => { if (buf) out += cur < 0 ? esc(buf) : `<mark class="${tc(cur)}">${esc(buf)}</mark>`; buf = ''; };
+    for (let k = 0; k < w.length; k++) { if (col[wi][k] !== cur) { flush(); cur = col[wi][k]; } buf += w[k]; }
+    flush();
+    return out;
+  }).join(' ');
+}
+const PRE = ['bed lamp', 'livingroom', 'tv room', 'bulb', 'air', 'বসা', 'lights', 'ing'];
+$('presets').innerHTML = PRE.map(p => `<button type="button" data-q="${esc(p)}">${esc(p)}</button>`).join('');
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('q').value = b.dataset.q; hero(); });
+function hero() {
+  const toks = tokensOf($('q').value);
+  let n = 0;
+  const cards = DV.map((d, i) => {
+    const x = IX[i], h = hitsFor(x, toks), ok = h.every(Boolean);
+    if (ok) n++;
+    const tis = kind => x.texts.map((t, ti) => t.kind === kind ? ti : -1).filter(v => v >= 0);
+    const f = (lab, list) => `<div class="f"><span>${lab}</span><span class="w">${list.length ? list.map(ti => wordsHTML(x.texts[ti].words, h.filter(z => z && z.ti === ti))).join(' · ') : '<span class="muted">none</span>'}</span></div>`;
+    const miss = toks.find((t, c) => !h[c]);
+    return `<li class="dev ${ok ? 'hit' : 'miss'}"><b>#${d.id}</b>${f('name', tis('name'))}${f('room', tis('room'))}${f('type', tis('type'))}<div class="why">${ok ? '' : 'no word start begins “' + esc(miss) + '”'}</div></li>`;
+  });
+  $('cards').innerHTML = cards.join('');
+  $('qchips').innerHTML = (toks.length ? toks.map((t, c) => `<span class="chip ${tc(c)}">${esc(t)}</span>`).join('') : '<span class="muted">No tokens, so every device matches</span>')
+    + `<span class="muted">${n} of 10 devices match</span>`;
+}
+$('q').addEventListener('input', hero);
+hero();
+
+// ---------- step player ----------
+function player(prefix, build, render, start) {
+  $(prefix + 'ctl').innerHTML = `<button type="button" id="${prefix}-reset">Reset</button><button type="button" id="${prefix}-step">Step</button><button type="button" class="pri" id="${prefix}-play">Play</button><button type="button" id="${prefix}-end">Skip to end</button><label for="${prefix}-speed">Speed <input type="range" id="${prefix}-speed" min="0" max="950" value="650"></label><span class="pos" id="${prefix}-pos"></span>`;
+  let ev = [], i = 0, timer = null;
+  const play = $(prefix + '-play');
+  const draw = () => { render(ev, i); $(prefix + '-pos').textContent = `step ${i} of ${ev.length}`; };
+  const stop = () => { clearTimeout(timer); timer = null; play.textContent = 'Play'; };
+  const tick = () => { if (i >= ev.length) { stop(); return; } i++; draw(); timer = setTimeout(tick, 1000 - +$(prefix + '-speed').value); };
+  play.addEventListener('click', () => { if (timer) stop(); else { if (i >= ev.length) i = 0; play.textContent = 'Pause'; tick(); } });
+  $(prefix + '-step').addEventListener('click', () => { stop(); if (i < ev.length) { i++; draw(); } });
+  $(prefix + '-end').addEventListener('click', () => { stop(); i = ev.length; draw(); });
+  $(prefix + '-reset').addEventListener('click', () => { stop(); i = 0; draw(); });
+  const rebuild = at => { stop(); ev = build(); i = at === 'end' ? ev.length : Math.min(at || 0, ev.length); draw(); };
+  rebuild(start);
+  return rebuild;
+}
+
+// ---------- rules: splitter ----------
+const SPP = ["Mom's TV — Kids' Room 2", 'Living Room', 'বসার ঘর', 'Lamp2', 'Café DESK', '💡 Desk-Lamp_3'];
+$('spPre').innerHTML = SPP.map((p, i) => `<button type="button" data-i="${i}">${esc(p)}</button>`).join('');
+$('spPre').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('spIn').value = SPP[+b.dataset.i]; splitter(); });
+function splitter() {
+  const raw = $('spIn').value;
+  $('spCells').innerHTML = Array.from(norm(raw)).map(ch => {
+    const k = /\p{L}/u.test(ch) ? 'L' : /\p{M}/u.test(ch) ? 'M' : /\p{N}/u.test(ch) ? 'N' : '';
+    const cls = k === 'M' ? 'mk' : k === 'N' ? 'dg' : k ? '' : 'sp';
+    return `<span class="cell ${cls}">${esc(ch === ' ' ? '␠' : ch)}<small>${k || '–'}</small></span>`;
+  }).join('');
+  const ws = wordsOf(raw);
+  $('spWords').innerHTML = ws.length ? ws.map(w => `<span>${esc(w)}</span>`).join('') : '<span class="muted" style="border:0">no words</span>';
+  $('spJoined').innerHTML = ws.map(w => Array.from(w).map((ch, k) => `<span class="cell${k === 0 ? ' ws' : ''}">${esc(ch)}</span>`).join('')).join('') || '<span class="muted small">empty</span>';
+}
+$('spIn').addEventListener('input', splitter);
+splitter();
+
+// ---------- rules: aligner ----------
+const ALT = [['Master Bed Room', 'room of #8'], ['Ceiling Lamp', 'name of #1'], ['Living Room', 'room of #1'], ['air conditioner', 'alias of AC'], ["Mom's TV", 'name of #6'], ['Bedroom', 'room of #2'], ['বসার ঘর', 'room of #10'], ['Lamp2', 'name of #7']];
+$('alText').innerHTML = ALT.map(([v, l], i) => `<option value="${i}">${esc(v)} (${esc(l)})</option>`).join('');
+function alBuild() {
+  const ws = wordsOf(ALT[+$('alText').value][0]), s = ws.join(''), starts = [];
+  let o = 0;
+  for (const w of ws) { starts.push(o); o += w.length; }
+  const t = tokensOf($('alTok').value)[0] || '';
+  const ev = [];
+  ev.meta = { s, t, starts };
+  if (!t) return ev;
+  for (let j = 0; j < starts.length; j++) {
+    const p = starts[j];
+    let k = 0;
+    for (; k < t.length; k++) { const ok = s[p + k] === t[k]; ev.push({ j, p, k, ok }); if (!ok) break; }
+    if (k === t.length) { ev.push({ j, p, done: true }); return ev; }
+  }
+  ev.push({ none: true });
+  return ev;
+}
+function alRender(ev, i) {
+  const { s, t, starts } = ev.meta, cur = ev[i - 1];
+  const p = cur && cur.p !== undefined ? cur.p : (starts[0] || 0);
+  const k = cur && cur.k !== undefined ? cur.k : -1;
+  let top = '';
+  for (let x = 0; x < s.length; x++) {
+    let cls = starts.includes(x) ? ' ws' : '';
+    if (cur && !cur.none && x >= p && x < p + t.length) {
+      if (cur.done || x - p < k || (x - p === k && cur.ok)) cls += ' eq'; else if (x - p === k) cls += ' ne';
+    }
+    top += `<span class="cell${cls}">${esc(s[x])}</span>`;
+  }
+  let bot = '';
+  for (let x = 0; x < t.length; x++) {
+    let cls = '';
+    if (cur && !cur.none) { if (cur.done || x < k || (x === k && cur.ok)) cls = ' eq'; else if (x === k) cls = ' ne'; else cls = ' ghost'; }
+    bot += `<span class="cell${cls}">${esc(t[x])}</span>`;
+  }
+  $('alView').innerHTML = `<div class="cellrow">${top}</div><div class="cellrow" style="margin-top:6px;padding-left:${p * 26}px">${bot}</div>`;
+  const nth = j => `word start ${j + 1} of ${starts.length}`;
+  $('alMsg').innerHTML = !t ? 'Type a token.'
+    : !cur ? `“${esc(t)}” will be tried at each of the ${starts.length} word starts.`
+    : cur.done ? `<b>Match</b> at ${nth(cur.j)}: the joined text there begins with “${esc(t)}”.`
+    : cur.none ? `<b>No match.</b> No word start begins “${esc(t)}”.`
+    : cur.ok ? `${nth(cur.j)}, character ${cur.k + 1}: “${esc(t[cur.k])}” equals “${esc(s[cur.p + cur.k])}”.`
+    : `${nth(cur.j)}, character ${cur.k + 1}: “${esc(t[cur.k])}” is not “${esc(s[cur.p + cur.k] || 'end of text')}”. Next word start.`;
+}
+const alRebuild = player('al', alBuild, alRender, 'end');
+$('alText').addEventListener('change', () => alRebuild('end'));
+$('alTok').addEventListener('input', () => alRebuild('end'));
+
+// ---------- solution 1: brute-force trace ----------
+function traceBrute(q) {
+  const toks = tokensOf(q), ev = [];
+  let ops = 0, str = 0, nrm = 0;
+  DV.forEach((d, di) => {
+    let all = true;
+    for (const [c, t] of toks.entries()) {
+      let found = false;
+      for (const { kind, text } of textsOf(d, AL)) {
+        ops += text.length; nrm++;
+        const ws = wordsOf(text);
+        ev.push({ type: 'norm', di, c, t, kind, text, ws, ops, str, nrm });
+        for (let i = 0; i < ws.length && !found; i++) {
+          const joined = ws.slice(i).join('');
+          ops += joined.length; str++;
+          const k = prefixLen(joined, 0, t);
+          ops += Math.min(k + 1, t.length);
+          found = k === t.length;
+          ev.push({ type: 'cmp', di, c, t, kind, text, i, joined, k, ok: found, ops, str, nrm });
+        }
+        if (found) break;
+      }
+      if (!found) { all = false; ev.push({ type: 'reject', di, c, t, ops, str, nrm }); break; }
+    }
+    if (all) ev.push({ type: 'accept', di, ops, str, nrm });
+  });
+  return ev;
+}
+const say = e => e.type === 'norm' ? `#${DV[e.di].id} “${e.t}”: normalize ${e.kind} “${e.text}” → ${e.ws.join(' · ') || '(no words)'}`
+  : e.type === 'cmp' ? `#${DV[e.di].id} “${e.t}”: build “${e.joined}”, ${e.ok ? 'match' : 'no match'}`
+  : e.type === 'reject' ? `#${DV[e.di].id} rejected: “${e.t}” found nowhere`
+  : `#${DV[e.di].id} accepted`;
+function renderBrute(ev, i) {
+  const st = Array(DV.length).fill('');
+  for (let j = 0; j < i; j++) { const e = ev[j]; if (e.type === 'accept') st[e.di] = 'yes'; if (e.type === 'reject') st[e.di] = 'no'; }
+  const cur = ev[i - 1];
+  if (cur && !st[cur.di]) st[cur.di] = 'now';
+  $('s1devs').innerHTML = DV.map((d, j) => `<span class="dchip ${st[j]}">#${d.id}</span>`).join('');
+  $('s1ops').textContent = fmt(cur ? cur.ops : 0);
+  $('s1str').textContent = fmt(cur ? cur.str : 0);
+  $('s1norm').textContent = fmt(cur ? cur.nrm : 0);
+  $('s1log').innerHTML = ev.slice(Math.max(0, i - 6), i).map(e => `<li>${esc(say(e))}</li>`).join('');
+  if (!cur) { $('s1where').textContent = ev.length ? 'Press Step or Play.' : 'Type a query.'; $('s1view').innerHTML = ''; return; }
+  $('s1where').textContent = `Device #${DV[cur.di].id}` + (cur.t ? ` · token “${cur.t}”` : '') + (cur.kind ? ` · ${cur.kind} “${cur.text}”` : '');
+  if (cur.type === 'cmp') {
+    const top = Array.from(cur.joined).map((ch, x) => `<span class="cell${x < cur.k ? ' eq' : x === cur.k && !cur.ok && x < cur.t.length ? ' ne' : ''}">${esc(ch)}</span>`).join('');
+    const bot = Array.from(cur.t).map((ch, x) => `<span class="cell${x < cur.k ? ' eq' : x === cur.k && !cur.ok ? ' ne' : ' ghost'}">${esc(ch)}</span>`).join('');
+    $('s1view').innerHTML = `<div class="small muted" style="margin-bottom:4px">New string built from word ${cur.i + 1}:</div><div class="cellrow">${top}</div><div class="cellrow" style="margin-top:6px">${bot}</div>`;
+  } else if (cur.type === 'norm') {
+    $('s1view').innerHTML = `<div class="small muted">Re-normalizing the text, again:</div><div class="wordchips">${cur.ws.map(w => `<span>${esc(w)}</span>`).join('') || '<span>none</span>'}</div>`;
+  } else {
+    $('s1view').innerHTML = `<p class="msg"><b>${cur.type === 'accept' ? 'Device accepted' : 'Device rejected'}</b></p>`;
+  }
+}
+const s1Rebuild = player('s1', () => traceBrute($('s1q').value), renderBrute, 24);
+$('s1q').addEventListener('input', () => s1Rebuild(0));
+
+// ---------- index rows (solutions 2 and 3) ----------
+function indexRows(opts) {
+  return IX.map((x, di) => {
+    const o = opts(di);
+    let h = '';
+    for (let p = 0; p < x.s.length; p++) {
+      const ch = x.s[p];
+      let cls = ch === SEP ? 'sep' : '';
+      if (x.starts.includes(p)) cls += ' ws';
+      const extra = o.cell ? o.cell(p) : '';
+      h += `<span class="cell ${cls} ${extra}">${esc(cellCh(ch))}</span>`;
+    }
+    return `<div class="irow ${o.dim ? 'dim' : ''}"><span class="id">#${DV[di].id}</span><div class="cellrow">${h}</div><span class="small" style="flex:none">${o.tail || ''}</span></div>`;
+  }).join('');
+}
+
+// ---------- solution 2: precomputed trace ----------
+function traceIdx(q) {
+  const toks = tokensOf(q), ev = [];
+  let ops = 0;
+  IX.forEach(({ s, starts }, di) => {
+    let all = true;
+    for (const [c, t] of toks.entries()) {
+      let f = false;
+      for (let j = 0; j < starts.length; j++) {
+        const p = starts[j], k = prefixLen(s, p, t);
+        ops += k < t.length ? k + 1 : k;
+        f = k === t.length;
+        ev.push({ di, c, p, k, len: t.length, ok: f, ops });
+        if (f) break;
+      }
+      if (!f) { all = false; ev.push({ di, verdict: 'no', ops }); break; }
+    }
+    if (all) ev.push({ di, verdict: 'yes', ops });
+  });
+  ev.meta = { toks };
+  return ev;
+}
+const bruteEng = new BruteForce(DV, AL), preEng = new Precomputed(DV, AL);
+function renderIdx(ev, i) {
+  const cur = ev[i - 1], verdict = {}, spans = {};
+  for (let j = 0; j < i; j++) {
+    const e = ev[j];
+    if (e.verdict) verdict[e.di] = e.verdict;
+    else if (e.ok) (spans[e.di] = spans[e.di] || []).push(e);
+  }
+  $('s2view').innerHTML = indexRows(di => ({
+    dim: verdict[di] === 'no',
+    tail: verdict[di] === 'yes' ? 'match' : verdict[di] === 'no' ? 'out' : '',
+    cell: p => {
+      if (cur && !cur.verdict && cur.di === di && p >= cur.p && p <= cur.p + cur.k && p < cur.p + cur.len) return p - cur.p < cur.k ? 'eq' : 'ne cur';
+      for (const sp of spans[di] || []) if (p >= sp.p && p < sp.p + sp.len) return 'hl' + (sp.c % 4 + 1);
+      return '';
+    },
+  }));
+  $('s2ops').textContent = fmt(cur ? cur.ops : 0);
+  const done = i === ev.length;
+  $('s2res').textContent = done ? (DV.filter((d, di) => verdict[di] === 'yes').map(d => '#' + d.id).join(' ') || 'none') : '–';
+}
+const s2Rebuild = player('s2', () => {
+  const q = $('s2q').value, o = { n: 0 };
+  bruteEng.search(q, o);
+  $('s2brute').textContent = fmt(o.n);
+  return traceIdx(q);
+}, renderIdx, 30);
+$('s2q').addEventListener('input', () => s2Rebuild(0));
+
+// ---------- typing helpers (solutions 3 and 5) ----------
+const SCRIPT = 'bed lamp';
+function typer(prefix, update) {
+  const inp = $(prefix + 'q');
+  const sync = () => { const v = inp.value; $(prefix + 'next').disabled = !(SCRIPT.startsWith(v) && v.length < SCRIPT.length); update(); };
+  inp.addEventListener('input', sync);
+  $(prefix + 'next').addEventListener('click', () => { inp.value = SCRIPT.slice(0, inp.value.length + 1); sync(); });
+  $(prefix + 'back').addEventListener('click', () => { inp.value = Array.from(inp.value).slice(0, -1).join(''); sync(); });
+  $(prefix + 'clear').addEventListener('click', () => { inp.value = ''; sync(); });
+  return sync;
+}
+function compareBars(el, rows) {
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  el.innerHTML = `<div class="small muted" style="margin-bottom:4px">Work for this keystroke, character checks</div>` + rows.map(([label, v, alt]) =>
+    `<div class="lrow"><span>${label}</span><div class="lbar"><i class="${alt ? 'alt' : ''}" style="--p:${(v / max * 100).toFixed(1)}"></i><span>${fmt(v)}</span></div></div>`).join('');
+}
+function feed(eng, q) {               // the engine replays q from its last state; returns the work done
+  const o = { n: 0 };
+  eng.search(q, o);
+  return o.n;
+}
+
+// ---------- solution 3: incremental ----------
+const inc3 = new Incremental(DV, AL);
+inc3.search('bed ');                   // so the first view shows the work of typing "l"
+function s3update() {
+  const q = $('s3q').value;
+  const work = feed(inc3, q);          // the engine pops and replays only what changed
+  const o2 = { n: 0 };
+  preEng.search(q, o2);
+  compareBars($('s3cmp'), [['Solution 2, rescan', o2.n, true], ['Solution 3', work]]);
+  const f = inc3.stack[inc3.stack.length - 1];
+  const res = new Set(f.res), live = {};
+  if (f.live) for (let j = 0; j < f.live.length; j += 2) (live[f.live[j]] = live[f.live[j]] || []).push(f.live[j + 1]);
+  const c = Math.max(0, tokensOf(q).length - 1);
+  $('s3view').innerHTML = indexRows(di => ({
+    dim: !res.has(di),
+    tail: res.has(di) ? '' : 'out',
+    cell: p => { for (const s of live[di] || []) if (p >= s && p < s + f.tokLen) return 'hl' + (c % 4 + 1); return ''; },
+  }));
+  const fr = inc3.stack.slice(-12);
+  $('s3stack').innerHTML = (inc3.stack.length > 12 ? `<div class="frame"><em>${inc3.stack.length - 12} older frames</em><span></span></div>` : '')
+    + fr.map((x, j) => `<div class="frame ${j === fr.length - 1 ? 'top' : ''}"><span>“${esc(x.qn)}”</span><em>${x.res.length} dev · ${x.live ? x.live.length / 2 + ' live' : 'no token'}</em></div>`).join('');
+}
+const s3sync = typer('s3', s3update);
+s3sync();
+
+// ---------- suffix-array table (solutions 4 and 5) ----------
+const sa4 = new SuffixArray(DV, AL);
+const sufText = e => { const s = sa4.idx[sa4.sd[e]].s, p = sa4.sp[e]; return s.slice(p, s.indexOf(SEP, p)); };
+function satTable(id, withGutter) {
+  $(id).innerHTML = Array.from({ length: sa4.P }, (_, e) =>
+    `<tr id="${id}-r${e}"><td>${e}</td>${withGutter ? '<td class="gut"><div class="depth"></div></td>' : ''}<td class="suf">${esc(sufText(e))}</td><td>#${DV[sa4.sd[e]].id}</td></tr>`).join('');
+}
+function centerRow(boxId, rowEl) {
+  const box = $(boxId);
+  if (rowEl) box.scrollTop = Math.max(0, rowEl.offsetTop - box.clientHeight / 2);
+}
+
+// ---------- solution 4: binary-search trace ----------
+satTable('s4tab', false);
+function traceSA(q) {
+  const toks = tokensOf(q), ev = [], ops = { n: 0 };
+  let probes = 0;
+  toks.forEach((t, c) => {
+    let lo = 0, hi = sa4.P;
+    while (lo < hi) { const m = (lo + hi) >> 1, r = sa4.cmpTok(m, t, ops); probes++; ev.push({ c, t, phase: 1, lo, hi, m, r, ops: ops.n, probes }); if (r < 0) lo = m + 1; else hi = m; }
+    const L = lo; hi = sa4.P;
+    while (lo < hi) { const m = (lo + hi) >> 1, r = sa4.cmpTok(m, t, ops); probes++; ev.push({ c, t, phase: 2, lo, hi, m, r, L, ops: ops.n, probes }); if (r <= 0) lo = m + 1; else hi = m; }
+    ops.n += lo - L;
+    ev.push({ c, t, range: [L, lo], ops: ops.n, probes });
+  });
+  if (toks.length > 1) ev.push({ and: true, ops: ops.n + toks.length * sa4.W, probes });
+  ev.meta = { toks };
+  return ev;
+}
+function renderSA(ev, i) {
+  const cur = ev[i - 1], toks = ev.meta.toks;
+  const ranges = [];
+  for (let j = 0; j < i; j++) if (ev[j].range) ranges[ev[j].c] = ev[j].range;
+  let win = null, mid = -1, lo = -1;
+  if (cur && cur.phase) { win = [cur.lo, cur.hi]; mid = cur.m; lo = cur.lo; }
+  else if (cur && cur.range) win = cur.range;
+  for (let e = 0; e < sa4.P; e++) {
+    const tr = $('s4tab-r' + e);
+    tr.className = (win && e >= win[0] && e < win[1] ? 'in ' : '') + (e === mid ? 'mid ' : '') + (e === lo ? 'lo' : '');
+  }
+  if (cur) centerRow('s4box', $('s4tab-r' + (mid >= 0 ? mid : win ? win[0] : 0)));
+  $('s4ops').textContent = fmt(cur ? cur.ops : 0);
+  $('s4probe').textContent = fmt(cur ? cur.probes : 0);
+  const rowSuf = m => `row ${m} “${esc(sufText(m))}”`;
+  $('s4where').innerHTML = !toks.length ? 'Type a query.' : !cur ? `${toks.length} token${toks.length > 1 ? 's' : ''}; each needs two binary searches over ${sa4.P} rows.`
+    : cur.phase === 1 ? `“${esc(cur.t)}”, first row that is not smaller: ${rowSuf(cur.m)} is ${cur.r < 0 ? 'smaller, so look right' : 'not smaller, so look left'}.`
+    : cur.phase === 2 ? `“${esc(cur.t)}”, first row past the block: ${rowSuf(cur.m)} ${cur.r <= 0 ? 'is inside or before it, so look right' : 'is after it, so look left'}.`
+    : cur.range ? `Block for “${esc(cur.t)}”: rows ${cur.range[0]}–${cur.range[1] - 1} (${cur.range[1] - cur.range[0]} rows).`
+    : 'AND of the bitsets: every token must match.';
+  const bitRow = (label, set, cls) => `<div class="bits"><b>${label}</b>${DV.map((d, di) => `<span class="${set.has(di) ? 'on' : ''}">${d.id}</span>`).join('')}</div>`;
+  let html = '', acc = null;
+  ranges.forEach((r, c) => {
+    if (!r) return;
+    const set = new Set();
+    for (let e = r[0]; e < r[1]; e++) set.add(sa4.sd[e]);
+    html += bitRow(`<span class="chip ${tc(c)}">${esc(toks[c])}</span>`, set);
+    acc = acc ? new Set([...acc].filter(x => set.has(x))) : set;
+  });
+  const anded = ev.some((e, j) => j < i && e.and) || (toks.length === 1 && ranges[0]);
+  if (anded && acc) html += bitRow('result', acc) + `<p class="small" style="margin-top:6px">Devices ${[...acc].sort((a, b) => a - b).map(x => '#' + DV[x].id).join(', ') || 'none'}</p>`;
+  $('s4bits').innerHTML = html;
+}
+const s4Rebuild = player('s4', () => traceSA($('s4q').value), renderSA, 9);
+$('s4q').addEventListener('input', () => s4Rebuild(0));
+
+// ---------- solution 5: cursor ----------
+satTable('s5tab', true);
+const cur5 = new Cursor(DV, AL), sa5 = new SuffixArray(DV, AL);
+cur5.search('bed l');
+function s5update() {
+  const q = $('s5q').value;
+  const work = feed(cur5, q);
+  const o4 = { n: 0 };
+  sa5.search(q, o4);
+  compareBars($('s5cmp'), [['Solution 4, from scratch', o4.n, true], ['Solution 5', work]]);
+  const st = cur5.stack, f = st[st.length - 1], prev = st[st.length - 2];
+  // frames of the current token, for the depth gutter
+  const tokFrames = [];
+  for (let j = st.length - 1; j > 0 && st[j].tokLen > 0; j--) tokFrames.unshift(st[j]);
+  const k = f.tokLen;
+  for (let e = 0; e < sa4.P; e++) {
+    const tr = $('s5tab-r' + e), inside = k > 0 && e >= f.lo && e < f.hi;
+    tr.className = inside ? 'in' : '';
+    tr.querySelector('.depth').innerHTML = tokFrames.slice(-8).map((x, d) => `<i style="background:${e >= x.lo && e < x.hi ? 'var(--pru)' : 'transparent'}"></i>`).join('');
+    const s = sufText(e), cell = tr.querySelector('.suf');
+    cell.innerHTML = inside ? `<span class="pre">${esc(s.slice(0, k - 1))}<span class="kch">${esc(s.slice(k - 1, k))}</span></span>${esc(s.slice(k))}` : esc(s);
+  }
+  if (k > 0) centerRow('s5box', $('s5tab-r' + f.lo));
+  const fr = st.slice(-9).reverse();
+  $('s5funnel').innerHTML = fr.map(x => `<div class="lrow"><span class="mono" style="font-size:13px">“${esc(x.qn)}”</span><div class="track" title="rows ${x.lo}–${x.hi - 1}"><i style="left:${(x.lo / sa4.P * 100).toFixed(2)}%;width:${((x.hi - x.lo) / sa4.P * 100).toFixed(2)}%;${x.tokLen ? '' : 'opacity:.25'}"></i></div></div>`).join('');
+  const R = prev ? prev.res.length : DV.length;
+  $('s5decide').innerHTML = !q ? 'Empty query: all 10 devices, block = all 58 rows.'
+    : f.how === 'separator' ? `Separator: the token ends. The block resets to all ${sa4.P} rows and the ${f.res.length} survivors stay.`
+    : `Block now rows ${f.lo}–${f.hi - 1} (${f.hi - f.lo} rows); ${R} survivor${R === 1 ? '' : 's'} before this key.<br>Scan cost ≈ ${f.hi - f.lo} + ${cur5.W} words, probe cost ≈ ${R} × 4. <b>Chose: ${f.how}.</b> Result: ${Array.from(f.res, d => '#' + DV[d].id).join(', ') || 'none'}.`;
+}
+const s5sync = typer('s5', s5update);
+s5sync();
+
+// ---------- the race ----------
+let raceData = null;
+async function race() {
+  const N = +$('rN').value, devs = makeHome(N), rows = [];
+  $('rRun').disabled = true;
+  for (const { key, name, Cls } of ALGOS) {
+    if (key === 'brute' && N > 5000) { rows.push({ name, skip: true }); continue; }
+    $('rProg').textContent = `Running ${name} on ${fmt(N)} devices…`;
+    await new Promise(r => setTimeout(r, 30));
+    const t0 = performance.now(), e = new Cls(devs, AL), build = performance.now() - t0;
+    const ops = { n: 0 }, t1 = performance.now();
+    for (const q of SYN.script) e.search(q, ops);
+    rows.push({ name, ops: ops.n / SYN.script.length, ms: (performance.now() - t1) / SYN.script.length, build });
+  }
+  raceData = rows;
+  $('rProg').textContent = `${fmt(N)} devices, ${SYN.script.length} keystrokes each.`;
+  $('rRun').disabled = false;
+  drawRace();
+}
+function drawRace() {
+  const rows = raceData, live = rows.filter(r => !r.skip);
+  const maxE = Math.ceil(Math.log10(Math.max(...live.map(r => r.ops))));
+  const pc = v => Math.max(0, Math.log10(Math.max(1, v)) / maxE * 100);
+  $('rChart').innerHTML = rows.map((r, j) => r.skip
+    ? `<div class="lrow"><span>${j + 1} ${esc(r.name)}</span><div class="lbar"><span class="muted">sits out</span></div></div>`
+    : `<div class="lrow" tabindex="0" data-j="${j}"><span>${j + 1} ${esc(r.name)}</span><div class="lbar"><i style="--p:${pc(r.ops).toFixed(1)}"></i><span>${fmt(r.ops)}</span></div></div>`).join('') + '<div class="tip" id="rTip"></div>';
+  const lab = e => ['1', '10', '100', '1K', '10K', '100K', '1M', '10M'][e];
+  $('rAxis').innerHTML = `<b></b><div>${Array.from({ length: maxE + 1 }, (_, e) => `<span style="left:${(e / maxE * 82).toFixed(1)}%">${lab(e)}</span>`).join('')}</div>`;
+  let prev = null;
+  $('rTab').tBodies[0].innerHTML = rows.map((r, j) => {
+    if (r.skip) return `<tr><td>${j + 1} ${esc(r.name)}</td><td>sits out</td><td></td><td></td><td></td></tr>`;
+    const vs = prev ? (prev.ops >= r.ops ? `${(prev.ops / r.ops).toFixed(1)}× fewer` : `${(r.ops / prev.ops).toFixed(1)}× more`) : '';
+    prev = r;
+    return `<tr><td>${j + 1} ${esc(r.name)}</td><td class="num">${fmt(r.ops)}</td><td>${vs}</td><td class="num">${r.ms.toFixed(3)}</td><td class="num">${r.build.toFixed(1)}</td></tr>`;
+  }).join('');
+}
+function raceTip(e) {
+  const row = e.target.closest && e.target.closest('.lrow[data-j]'), tip = $('rTip');
+  if (!tip) return;
+  if (!row) { tip.style.display = 'none'; return; }
+  const r = raceData[+row.dataset.j];
+  tip.textContent = `${r.name}: ${fmt(r.ops)} checks and ${r.ms.toFixed(3)} ms per keystroke; index built in ${r.build.toFixed(1)} ms.`;
+  tip.style.display = 'block';
+  tip.style.left = '12em';
+  tip.style.top = (row.offsetTop + row.offsetHeight + 4) + 'px';
+}
+$('rChart').addEventListener('mouseover', raceTip);
+$('rChart').addEventListener('focusin', raceTip);
+$('rChart').addEventListener('mouseleave', () => { const t = $('rTip'); if (t) t.style.display = 'none'; });
+$('rChart').addEventListener('focusout', () => { const t = $('rTip'); if (t) t.style.display = 'none'; });
+$('rRun').addEventListener('click', race);
+
+// ---------- tests ----------
+const ALL = DV.map(d => d.id);
+const CASES = [
+  ['', ALL], ['lamp', [1, 3, 7]], ['LAMP', [1, 3, 7]], ['liv', [1, 4, 5]], ['fan', [5, 10]], ['xyz', []],
+  ['ing', []], ['room', [1, 4, 5, 6, 7, 8]], ['2', []],
+  ['bedroom', [2, 3, 8]], ['livingroom', [1, 4, 5]], ['ceilinglamp', [1]], ['moms', [6]], ['lampliving', []], ['bed room', [8]],
+  ['bed lamp', [3]], ['lamp bed', [3]], ['living light', [1]], ['living fan', [5]], ['samsung bed tv', [2]], ['tv', [2, 6]], ['tv room', [6]], ['front lock', [9]],
+  ['television', [2, 6]], ['ac', [4]], ['air', [4]], ['cond', [4]], ['bulb', [1, 3, 7, 8]], ['lights', []],
+  ['lamp lamp', [1, 3, 7]], ['bed bedroom', [2, 3, 8]], ['l la lam', [1, 3, 7]],
+  ['kids-room', [7]], ["mom's", [6]], ['!!!', ALL], ['💡', ALL], ['বসা', [10]], ['ঘর fan', [10]],
+];
+const TYPING = [['b', [1, 2, 3, 7, 8]], ['be', [2, 3, 8]], ['bed', [2, 3, 8]], ['bed ', [2, 3, 8]], ['bed l', [3, 8]],
+  ['bed la', [3]], ['bed lam', [3]], ['bed lamp', [3]], ['bed l', [3, 8]], ['bed', [2, 3, 8]]];
+const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+function runTests() {
+  const engines = ALGOS.map(a => new a.Cls(DV, AL));
+  let pass = 0, total = 0;
+  const row = (q, exp, oks, label) => `<tr><td class="q">${label ? label + ' ' : ''}“${esc(q)}”</td><td>${exp.length === 10 ? 'all' : exp.join(', ') || 'none'}</td>${oks.map(ok => `<td class="${ok ? 'pass' : 'fail'}"><span class="dot"></span>${ok ? 'pass' : 'fail'}</td>`).join('')}</tr>`;
+  let html = '';
+  for (const [q, exp] of CASES) {
+    const oks = engines.map(e => { if (e.reset) e.reset(); return same(e.search(q), exp); });
+    oks.forEach(ok => { total++; if (ok) pass++; });
+    html += row(q, exp, oks);
+  }
+  engines.forEach(e => e.reset && e.reset());
+  for (const [q, exp] of TYPING) {
+    const oks = engines.map(e => same(e.search(q), exp));
+    oks.forEach(ok => { total++; if (ok) pass++; });
+    html += row(q, exp, oks, 'typing');
+  }
+  document.querySelector('#ttab tbody').innerHTML = html;
+  $('tVerdict').textContent = pass === total ? `All ${total} answers correct: ${CASES.length + TYPING.length} queries × 5 solutions.` : `${total - pass} of ${total} answers wrong.`;
+}
+function fuzz() {
+  const btn = $('tFuzz'), out = $('tFuzzOut');
+  btn.disabled = true;
+  const ref = new BruteForce(DV, AL), engines = ALGOS.slice(1).map(a => new a.Cls(DV, AL));
+  const alpha = "abcdefghilmnoprstuv  -'2বসারঘো", words = ['bed', 'lamp', 'living', 'room', 'tv', 'fan', 'light', 'cei', 'air', 'b', 'l', 'ro', 'kids', 'ঘর', 'বস', 'mom', 's'];
+  const rnd = n => Math.floor(Math.random() * n);
+  let sess = 0, queries = 0, bad = 0;
+  const chunk = () => {
+    for (let c = 0; c < 50 && sess < 1000; c++, sess++) {
+      let q = '';
+      for (let step = 0; step < 15; step++) {
+        const r = rnd(10);
+        if (r < 6) q += alpha[rnd(alpha.length)];
+        else if (r < 7) q = Array.from(q).slice(0, Math.max(0, Array.from(q).length - 1 - rnd(3))).join('');
+        else if (r < 9) q += (q && rnd(2) ? ' ' : '') + words[rnd(words.length)];
+        else { const a = Array.from(q), i = rnd(a.length + 1); q = a.slice(0, i).join('') + words[rnd(words.length)] + a.slice(i).join(''); }
+        const exp = ref.search(q);
+        queries++;
+        for (const e of engines) if (!same(e.search(q), exp)) bad++;
+      }
+    }
+    out.textContent = `${fmt(sess)} sessions, ${fmt(queries)} queries, ${fmt(bad)} disagreements`;
+    if (sess < 1000) setTimeout(chunk, 0); else btn.disabled = false;
+  };
+  chunk();
+}
+$('tFuzz').addEventListener('click', fuzz);
+
+// ---------- copy ----------
+document.addEventListener('click', e => {
+  const b = e.target.closest('button.copy');
+  if (!b) return;
+  const text = $(b.dataset.copy).textContent;
+  const done = msg => { b.textContent = msg; setTimeout(() => { b.textContent = 'Copy'; }, 1500); };
+  try {
+    navigator.clipboard.writeText(text).then(() => done('Copied'), () => { selectCode(b.dataset.copy); done('Selected'); });
+  } catch (err) { selectCode(b.dataset.copy); done('Selected'); }
+});
+function selectCode(id) { const r = document.createRange(); r.selectNodeContents($(id)); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+
+later(runTests);
+setTimeout(race, 400);
+
+}
+</script>
+</body>
+</html>
